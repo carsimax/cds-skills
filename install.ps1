@@ -1,5 +1,5 @@
 # cds-skills installer for Windows PowerShell 5.1 and PowerShell 7: skills, agents, rules, CLAUDE.md block and output style.
-# Usage: irm https://raw.githubusercontent.com/carsimax/odd-plugin/main/cds-skills/install.ps1 | iex
+# Usage: irm https://raw.githubusercontent.com/carsimax/cds-skills/main/install.ps1 | iex
 # Env: CDS_REF (git ref, default main), CLAUDE_CONFIG_DIR (default $HOME\.claude),
 #      CDS_SRC (local payload dir, skips download).
 # Written to survive `| iex`: no param block, no exit; failures throw a clear message.
@@ -42,14 +42,14 @@
       if ([string]::IsNullOrEmpty($ref)) { $ref = 'main' }
       $work = Join-Path ([IO.Path]::GetTempPath()) ('cds-' + [Guid]::NewGuid().ToString('N'))
       New-Item -ItemType Directory -Path $work | Out-Null
-      $url = "https://github.com/carsimax/odd-plugin/archive/$ref.zip"
+      $url = "https://github.com/carsimax/cds-skills/archive/$ref.zip"
       Write-Host "Downloading $url"
       $zip = Join-Path $work 'src.zip'
       try { Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $zip } catch { throw "download failed: $url ($($_.Exception.Message))" }
       $x = Join-Path $work 'x'
       Expand-Archive -LiteralPath $zip -DestinationPath $x -Force
       foreach ($d in Get-ChildItem -LiteralPath $x -Directory) {
-        $c = Join-Path $d.FullName 'cds-skills'
+        $c = $d.FullName
         if (Test-Path -LiteralPath (Join-Path $c 'payload') -PathType Container) {
           $P = Join-Path $c 'payload'; $UninstallSrc = Join-Path $c 'uninstall.ps1'
         }

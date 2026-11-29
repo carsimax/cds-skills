@@ -1,11 +1,13 @@
 # cds-skills: a lite ODD setup for Claude Code
 
+> Extracted from [odd-claude](https://github.com/carsimax/odd-plugin).
+
 `cds` (Claude Development System) is a small, fixed bundle of skills, agents, rules and an output style that gives teammates the Organic Driven Development workflow without any customization. It is a port of odd-claude: everything is plain instructions, and nothing installed runs code (no hooks, no MCP servers, no scripts).
 
 ## Quick path
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/carsimax/odd-plugin/main/cds-skills/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/carsimax/cds-skills/main/install.sh | bash
 ```
 
 1. Run the command above.
@@ -15,7 +17,7 @@ curl -fsSL https://raw.githubusercontent.com/carsimax/odd-plugin/main/cds-skills
 Pin a version with a git ref (tag, branch or commit):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/carsimax/odd-plugin/main/cds-skills/install.sh | CDS_REF=<tag> bash
+curl -fsSL https://raw.githubusercontent.com/carsimax/cds-skills/main/install.sh | CDS_REF=<tag> bash
 ```
 
 The installer needs `bash`, `curl`, `tar` and coreutils. `jq` is optional. The repository must be public: plain `curl` sends no GitHub credentials.
@@ -27,13 +29,13 @@ Linux: works on Debian/Ubuntu and on Alpine with `bash` installed (BusyBox coreu
 Native PowerShell (Windows PowerShell 5.1 or PowerShell 7), no `jq` needed:
 
 ```powershell
-irm https://raw.githubusercontent.com/carsimax/odd-plugin/main/cds-skills/install.ps1 | iex
+irm https://raw.githubusercontent.com/carsimax/cds-skills/main/install.ps1 | iex
 ```
 
 Pin a version by setting `CDS_REF` first:
 
 ```powershell
-$env:CDS_REF = "<tag>"; irm https://raw.githubusercontent.com/carsimax/odd-plugin/main/cds-skills/install.ps1 | iex
+$env:CDS_REF = "<tag>"; irm https://raw.githubusercontent.com/carsimax/cds-skills/main/install.ps1 | iex
 ```
 
 It writes the same files as the bash installer to `$HOME\.claude` (or `$env:CLAUDE_CONFIG_DIR`) and sets `outputStyle` in `settings.json` itself. If `settings.json` is not valid JSON, the install stops before changing anything. Uninstall:

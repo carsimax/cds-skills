@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # cds-skills installer: skills, agents, rules, CLAUDE.md block and output style.
-# Usage: curl -fsSL https://raw.githubusercontent.com/carsimax/odd-plugin/main/cds-skills/install.sh | bash
+# Usage: curl -fsSL https://raw.githubusercontent.com/carsimax/cds-skills/main/install.sh | bash
 # Env: CDS_REF (git ref, default main), CLAUDE_CONFIG_DIR (default ~/.claude),
 #      CDS_SRC (local payload dir, skips download), CDS_JQ (jq binary).
 set -euo pipefail
@@ -30,18 +30,18 @@ main() {
     UNINSTALL_SRC="$CDS_SRC/../uninstall.sh"
   else
     WORK="$(mktemp -d)"
-    local url="https://github.com/carsimax/odd-plugin/archive/${CDS_REF:-main}.tar.gz"
+    local url="https://github.com/carsimax/cds-skills/archive/${CDS_REF:-main}.tar.gz"
     echo "Downloading $url"
     curl -fsSL "$url" -o "$WORK/src.tar.gz" </dev/null || { echo "error: download failed: $url" >&2; exit 1; }
     mkdir "$WORK/x"
     tar -xzf "$WORK/src.tar.gz" -C "$WORK/x" </dev/null
     local d
-    for d in "$WORK"/x/*/cds-skills; do
+    for d in "$WORK"/x/*; do
       if [ -d "$d/payload" ]; then P="$d/payload"; UNINSTALL_SRC="$d/uninstall.sh"; fi
     done
   fi
   if [ -z "$P" ] || [ ! -d "$P" ] || [ ! -f "$P/CLAUDE.md" ]; then
-    echo "error: cds-skills payload not found (looked for ${P:-cds-skills/payload}); is the ref valid and the repo readable?" >&2
+    echo "error: cds-skills payload not found (looked for ${P:-payload}); is the ref valid and the repo readable?" >&2
     exit 1
   fi
   if [ ! -f "$UNINSTALL_SRC" ]; then
