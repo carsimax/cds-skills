@@ -5,7 +5,7 @@ description: Gates completion claims behind observed evidence and forecasts revi
 
 # CDS completion gate
 
-The workflow itself lives in CLAUDE.md; this skill is the check you run before making a claim.
+The workflow itself lives in the `cds` output style; this skill is the check you run before making a claim.
 
 <completion_gate>
 Before stating a result, find the claim in the table, gather the evidence it requires, and run it fresh in this session. Read the full output, including failures, before you speak.

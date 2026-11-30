@@ -74,6 +74,11 @@ hs = [x for evs in h.values() for e in evs for x in e["hooks"]]
 need(hs and all(x.get("type") == "prompt" and x.get("model") == "haiku" and x.get("prompt") for x in hs), "every handler must be prompt/haiku")
 PY
 
+# ---------- README and doctor ----------
+grep -qF '/plugin install cds@cds-skills' "$ROOT/README.md" || fail "README lacks plugin install command"
+! grep -qE 'install\.sh|curl -fsSL' "$ROOT/README.md" || fail "README still mentions the old installer"
+! grep -qiE 'manifest|installer' "$P/skills/doctor/SKILL.md" || fail "doctor still mentions manifest/installer"
+
 # ---------- no stale names ----------
 if grep -rnE --exclude=plugin.test.sh 'cds-[a-z]|/cds-' "$P" "$ROOT/test" | grep -v 'cds-skills'; then
   fail "stale unscoped names found"

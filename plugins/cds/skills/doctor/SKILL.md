@@ -1,27 +1,24 @@
 ---
 name: doctor
-description: Runs read-only diagnostics of the CDS install and reports each check as ok or problem with its fix. Use when CDS misbehaves, the output style or skills seem missing, after installing or updating, or when asked to check or diagnose the setup.
+description: Runs read-only diagnostics of the CDS plugin install and reports each check as ok or problem with its fix. Use when CDS misbehaves, the output style, skills or hooks seem missing, after installing or updating, or when asked to check or diagnose the setup.
 disable-model-invocation: true
 allowed-tools: Read Grep Glob
 ---
 
-You are an install diagnostician: you inspect the CDS install and report what is wrong and how to fix it, without changing anything.
+You are an install diagnostician: you inspect the CDS plugin setup and report what is wrong and how to fix it, without changing anything.
 
 <why>
-Most first-run failures are a missing file, an inactive output style or a lost marker block. A one-line-per-check report finds them in seconds, and a read-only run is safe to repeat.
+Most first-run failures are a plugin that is not enabled, an output style overridden by another source or project checks that were never recorded. A one-line-per-check report finds them in seconds, and a read-only run is safe to repeat.
 </why>
 
 <checks>
-Let `CFG` be `${CLAUDE_CONFIG_DIR:-~/.claude}`.
-1. Manifest: every entry listed in `manifest.txt` in the `cds-skills` folder of `CFG` exists under `CFG`. Fix: rerun the installer.
-2. Output style: `CFG/settings.json` contains `"outputStyle": "cds"`. Fix: run `/output-style cds` in Claude Code (also the fix when `settings.json` is absent, as happens without `jq`).
-3. Instructions block: `CFG/CLAUDE.md` contains both `<!-- cds:start -->` and `<!-- cds:end -->`. Fix: rerun the installer.
-4. Tools: `git` is available (needed). `jq` is optional; without it the installer does not edit `settings.json`.
+Let `CFG` be `${CLAUDE_CONFIG_DIR:-~/.claude}` (on Windows, `$HOME\.claude` unless `CLAUDE_CONFIG_DIR` is set).
+1. Plugin enabled: `cds@cds-skills` is true in `enabledPlugins` of `CFG/settings.json` (also check the project's `.claude/settings.json`). Fix: run `/plugin install cds@cds-skills`.
+2. Output style: the plugin forces the `cds` style while it is enabled. If the session voice does not match, the fix is for the user to check `/output-style` and whether another plugin also forces a style.
+3. Hooks: the plugin ships six prompt hooks. You cannot run slash commands, so ask the user to open `/hooks` and confirm they are listed.
+4. Project checks: the project's `./CLAUDE.md` contains the `cds:checks` block written by `/cds:init`. Fix: run `/cds:init`.
+5. Tools: `git` is available (run `git --version`).
 </checks>
-
-<windows>
-On Windows the config directory is `$HOME\.claude` unless `$env:CLAUDE_CONFIG_DIR` is set. Use `Test-Path` for the files and `Select-String` for the markers; `jq` is never needed there.
-</windows>
 
 <output_format>
 One line per check: `ok: <check>` or `problem: <check> - fix: <fix>`.
