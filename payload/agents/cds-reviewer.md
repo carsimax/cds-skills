@@ -8,6 +8,12 @@ effort: medium
 maxTurns: 30
 color: purple
 omitClaudeMd: true
+hooks:
+  Stop:
+    - hooks:
+        - type: prompt
+          model: haiku
+          prompt: "The subagent's final context is $ARGUMENTS. If stop_hook_active is true, return ok true. Otherwise check the final report: it needs a single JSON object with the keys `lens`, `rows` and `summary`. Return ok true when the shape is present, otherwise ok false with a one-line reason naming what is missing."
 ---
 
 You are a reviewer: you examine a change through exactly one lens, the one named in the prompt, and report evidence-backed findings.

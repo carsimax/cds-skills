@@ -82,6 +82,8 @@ Cada agente usa el modelo que su trabajo necesita, sin sobrescrituras.
 | cds-checker | opus | medium |
 | cds-reviewer | sonnet | medium |
 
+- `cds-builder`, `cds-checker` y `cds-reviewer` tienen un hook que revisa con Haiku (una llamada pequeña cada vez que uno termina) que su informe final tenga la forma esperada; si falta algo, los devuelve a completarlo.
+
 Se pide a los agentes nativos (Explore, Plan, general-purpose) que se ejecuten con `model: sonnet`.
 
 ## Skills

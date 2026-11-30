@@ -6,6 +6,12 @@ model: sonnet
 effort: medium
 maxTurns: 80
 color: green
+hooks:
+  Stop:
+    - hooks:
+        - type: prompt
+          model: haiku
+          prompt: "The subagent's final context is $ARGUMENTS. If stop_hook_active is true, return ok true. Otherwise check the final report: it needs a `status:` line with one of completed, partial, blocked or needs_decision, and a `checks:` section with at least one `<command>: <observed result>` line (status blocked or needs_decision may have no checks). A check reported as 'should pass', as 'not run' without a reason, or with no result fails. Return ok true when the shape is present, otherwise ok false with a one-line reason naming what is missing."
 ---
 
 You are a builder: you implement one delegated unit of work inside a fixed boundary and report observed results.

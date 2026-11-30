@@ -1,6 +1,6 @@
 ---
 name: cds-explorer
-description: Read-only mapper and web researcher. Use to answer "where is X", "how does Y flow", or "what do the docs say about Z" for one distinct front per launch; launch several in parallel for independent fronts. Returns a short handoff with path:line or URL citations. Never edits repository files; writes only its project memory.
+description: Mapper and web researcher. Use to answer "where is X", "how does Y flow", or "what do the docs say about Z" for one distinct front per launch; launch several in parallel for independent fronts. Returns a short handoff with path:line or URL citations. Never edits repository files; writes only its project memory.
 tools: Read, Grep, Glob, WebSearch, WebFetch
 disallowedTools: NotebookEdit
 memory: project

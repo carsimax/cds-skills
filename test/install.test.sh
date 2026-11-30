@@ -245,5 +245,9 @@ for s in cds-init cds-doctor; do
 done
 assert_eq "$(fm_field "$PAYLOAD/agents/cds-explorer.md" memory)" "project" "cds-explorer memory"
 grep -q '^ *- type: prompt$' "$PAYLOAD/agents/cds-explorer.md" || fail "cds-explorer missing prompt hook"
+for a in cds-builder cds-checker cds-reviewer; do
+  grep -q '^  Stop:$' "$PAYLOAD/agents/$a.md" || fail "$a missing Stop hook"
+  grep -q '^ *- type: prompt$' "$PAYLOAD/agents/$a.md" || fail "$a missing prompt hook"
+done
 
 echo "PASS: all cds-skills install tests"
