@@ -53,7 +53,7 @@ Target is `~/.claude`, or `$CLAUDE_CONFIG_DIR` when set.
 | Path | Content |
 |------|---------|
 | `skills/cds*` | 13 skills |
-| `agents/cds-*.md` | 10 agents |
+| `agents/cds-*.md` | 9 agents |
 | `rules/cds-*.md` | 3 rules (delegation, verification, tracking) |
 | `output-styles/cds.md` | the `cds` output style |
 | `CLAUDE.md` | the cds instructions between `<!-- cds:start -->` and `<!-- cds:end -->`; your own content outside the markers is kept |
@@ -81,10 +81,9 @@ Fixed economy line, no overrides. Haiku carries no `effort` setting.
 |-------|-------|--------|
 | cds-explore | haiku | none |
 | cds-worker | sonnet | medium |
-| cds-verify | haiku | none |
+| cds-verify | sonnet | medium |
 | cds-jd-fix | sonnet | medium |
-| cds-jd-judge-a | sonnet | medium |
-| cds-jd-judge-b | sonnet | medium |
+| cds-jd-judge | sonnet | medium |
 | cds-review-risk, cds-review-resilience, cds-review-readability, cds-review-reliability | haiku | none |
 
 Native agents (Explore, Plan, general-purpose) are asked to run with `model: sonnet`.

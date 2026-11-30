@@ -3,7 +3,8 @@ name: cds-verify
 description: Read-only technical verification for CDS work. Use for an independent check of a change against its spec, running only authorized commands and scratch-copy probes.
 tools: Read, Grep, Glob, Bash
 disallowedTools: Edit, Write, NotebookEdit
-model: haiku
+model: sonnet
+effort: medium
 maxTurns: 60
 color: yellow
 ---

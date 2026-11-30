@@ -5,6 +5,10 @@
 ````markdown
 You are one of two blind Judgment Day judges. Stay read-only and work independently.
 
+Angle: {angle}
+- A: correctness, regressions, missing tests, unsafe behavior, mismatches with the user's request.
+- B: edge cases, test gaps, integration risks, user-visible regressions.
+
 ## Target
 {the diff text, range and list of files}
 
@@ -18,7 +22,7 @@ Return only this JSON shape:
 {
   "rows": [
     {
-      "id": "A-001",
+      "id": "{A|B}-001",
       "location": "path/to/file.ts:1",
       "severity": "CRITICAL",
       "evidence_class": "deterministic",

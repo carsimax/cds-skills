@@ -71,13 +71,13 @@ foreach ($s in Get-ChildItem -LiteralPath (Join-Path $Payload 'skills') -Directo
   Assert-File (Join-Path $T "skills\$($s.Name)\SKILL.md")
 }
 Assert-Absent (Join-Path $T 'skills\cds\leftover.txt')
-Assert-Eq (Count-Glob (Join-Path $T 'agents') 'cds-*.md') 10 'agents'
+Assert-Eq (Count-Glob (Join-Path $T 'agents') 'cds-*.md') 9 'agents'
 Assert-Eq (Count-Glob (Join-Path $T 'rules') 'cds-*.md') 3 'rules'
 Assert-File (Join-Path $T 'output-styles\cds.md')
 Assert-File (Join-Path $T 'cds-skills\uninstall.ps1')
 Assert-File (Join-Path $T 'cds-skills\manifest.txt')
 $manifest = @((Read-Text (Join-Path $T 'cds-skills\manifest.txt')) -split "`n" | Where-Object { $_ -ne '' })
-Assert-Eq $manifest.Count 27 'manifest entries'
+Assert-Eq $manifest.Count 26 'manifest entries'
 foreach ($e in 'skills/cds-branch-pr', 'agents/cds-worker.md', 'rules/cds-tracking.md', 'output-styles/cds.md') {
   if ($manifest -cnotcontains $e) { Fail "manifest lacks $e" }
 }
@@ -122,7 +122,7 @@ Assert-Absent (Join-Path $T 'agents\cds-old.md')
 Assert-File (Join-Path $T 'agents\mine.md')
 Assert-File (Join-Path $T 'agents\other-user.md')
 Assert-File (Join-Path $H 'escape.txt')
-Assert-Eq @((Read-Text $mf) -split "`n" | Where-Object { $_ -ne '' }).Count 27 'manifest after reinstall'
+Assert-Eq @((Read-Text $mf) -split "`n" | Where-Object { $_ -ne '' }).Count 26 'manifest after reinstall'
 Assert-Eq (Count-Glob $T 'CLAUDE.md.cds-backup-*') 2 'backups after reinstall'
 
 # ---------- uninstall ----------

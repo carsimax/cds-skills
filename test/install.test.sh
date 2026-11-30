@@ -36,12 +36,12 @@ for s in "$ROOT"/payload/skills/*/; do
   assert_file "$T/skills/$(basename "$s")/SKILL.md"
 done
 assert_absent "$T/skills/cds/leftover.txt"
-assert_eq "$(find "$T/agents" -maxdepth 1 -name 'cds-*.md' | wc -l | tr -d ' ')" 10 "agents"
+assert_eq "$(find "$T/agents" -maxdepth 1 -name 'cds-*.md' | wc -l | tr -d ' ')" 9 "agents"
 assert_eq "$(find "$T/rules" -maxdepth 1 -name 'cds-*.md' | wc -l | tr -d ' ')" 3 "rules"
 assert_file "$T/output-styles/cds.md"
 assert_file "$T/cds-skills/uninstall.sh"
 assert_file "$T/cds-skills/manifest.txt"
-assert_eq "$(wc -l < "$T/cds-skills/manifest.txt" | tr -d ' ')" 27 "manifest entries"
+assert_eq "$(wc -l < "$T/cds-skills/manifest.txt" | tr -d ' ')" 26 "manifest entries"
 grep -qx 'skills/cds-branch-pr' "$T/cds-skills/manifest.txt" || fail "manifest lacks skill"
 grep -qx 'agents/cds-worker.md' "$T/cds-skills/manifest.txt" || fail "manifest lacks agent"
 grep -qx 'rules/cds-tracking.md' "$T/cds-skills/manifest.txt" || fail "manifest lacks rule"
@@ -82,7 +82,7 @@ assert_absent "$T/agents/cds-old.md"
 assert_file "$T/agents/mine.md"
 assert_file "$T/agents/other-user.md"
 assert_file "$H/escape.txt"
-assert_eq "$(wc -l < "$T/cds-skills/manifest.txt" | tr -d ' ')" 27 "manifest after reinstall"
+assert_eq "$(wc -l < "$T/cds-skills/manifest.txt" | tr -d ' ')" 26 "manifest after reinstall"
 assert_eq "$(find "$T" -maxdepth 1 -name 'CLAUDE.md.cds-backup-*' | wc -l | tr -d ' ')" 2 "backups after reinstall"
 
 # ---------- uninstall ----------
@@ -199,7 +199,7 @@ done
 # ---------- piped install with a space in HOME ----------
 H="$(mktemp -d "$SCRATCH/home dir.XXXXXX")"; T="$H/.claude"; mkdir -p "$T"; export HOME="$H"
 cat "$ROOT/install.sh" | bash >/dev/null 2>&1 || fail "piped install"
-assert_eq "$(find "$T/agents" -maxdepth 1 -name 'cds-*.md' | wc -l | tr -d ' ')" 10 "piped agents"
+assert_eq "$(find "$T/agents" -maxdepth 1 -name 'cds-*.md' | wc -l | tr -d ' ')" 9 "piped agents"
 
 # ---------- tampered manifest deletes nothing outside the allowlist ----------
 new_home

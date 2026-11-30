@@ -18,6 +18,8 @@ The independent verifier never runs because of size, duration or which model wro
 
 Pass the artifact (diff and baseline commit) and the contract (feature document, the unit's `S#`), never the writer's conclusions. Include the probe commands (tests, CLI, typecheck) to run against a copy in a temporary directory (`mktemp -d`), never against real user data. Run yourself any real-case check the verifier leaves unverified.
 
+Before closing, remove every scratch path an agent reports (exactly that `mktemp` path, never anything inside the workspace).
+
 ## Corrections
 
 - Self-review: before returning, the writer checks each `S#`, the authorized examples, tests and typecheck. One correction per failing check; a second only if the same check still fails; then `partial`.
