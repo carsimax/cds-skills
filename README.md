@@ -103,9 +103,19 @@ Se pide a los agentes nativos (Explore, Plan, general-purpose) que se ejecuten c
 - Frases útiles: "revisa esto", "esto es grande, crea el archivo de tareas", "continúa la tarea X".
 - El sistema solo explora, prueba, verifica y registra; tú decides el alcance, las decisiones de producto y cuándo publicar.
 
+## Probar los hooks en aislado
+
+Los agentes llevan hooks de tipo `prompt`. Para probarlos sin tocar tus proyectos:
+
+1. `test/hook-smoke.sh setup` crea un repo de prueba en `/tmp/cds-hook-lab`.
+2. Ábrelo una vez: `cd /tmp/cds-hook-lab && claude --setting-sources project,local`, acepta el diálogo de confianza, revisa `/hooks` y sal con `/exit`.
+3. `test/hook-smoke.sh run` ejecuta los escenarios y muestra la evidencia de cada uno.
+
+Llama a Claude 4 veces y solo escribe en `/tmp/cds-hook-lab`.
+
 ## Qué no incluye
 
-- Hooks.
+- Hooks que ejecutan scripts: los únicos hooks son de tipo `prompt`, en el frontmatter de los agentes, y los evalúa un modelo.
 - Servidores MCP.
 - Scripts en tiempo de ejecución.
 - Delegación configurable: es fija.
