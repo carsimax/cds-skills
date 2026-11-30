@@ -44,7 +44,7 @@ Se pide a los agentes nativos (Explore, Plan, general-purpose) que se ejecuten c
 
 `cds:gate` (verificación antes de dar algo por terminado), `cds:tasks` (archivo de tareas), `cds:review`, `cds:debugging`, `cds:review-feedback`, `cds:pr`, `cds:pr-chain`, `cds:commits`, `cds:comments`, `cds:issues`, `cds:docs`, `cds:ui`, `cds:tui`, `cds:init`, `cds:doctor`, `cds:dual-review` (dos revisores a ciegas sobre el mismo diff, con una ronda de correcciones), `cds:guide` (recorrido paso a paso de CDS) y `cds:coordinator`.
 
-`/cds:dual-review`, `/cds:guide` y `/cds:coordinator` solo se ejecutan cuando los invocas tú. `/cds:coordinator` activa el modo coordinador durante la sesión: un hook bloquea Edit, Write y NotebookEdit en el hilo principal (los subagentes pueden editar), así que los cambios van a `cds:builder`. Para salir, inicia una sesión nueva. Debes invocarlo directamente como `/cds:coordinator`; solo así se registra el hook.
+`/cds:dual-review`, `/cds:guide` y `/cds:coordinator` solo se ejecutan cuando los invocas tú. `/cds:coordinator` activa el modo coordinador durante la sesión: un hook bloquea Edit, Write y NotebookEdit en el hilo principal (los subagentes pueden editar), así que los cambios van a `cds:builder`. Para salir, inicia una sesión nueva. Ojo: `cds:orchestrator` y `/cds:coordinator` quitan o bloquean las herramientas de edición, pero Bash puede seguir escribiendo archivos; "sin ediciones en el hilo principal" está garantizado para las herramientas de edición y es una guía (convención) para Bash. Debes invocarlo directamente como `/cds:coordinator`; solo así se registra el hook.
 
 ## Primer uso
 
@@ -60,7 +60,7 @@ Se pide a los agentes nativos (Explore, Plan, general-purpose) que se ejecuten c
 
 ## Hooks
 
-El plugin trae 7 hooks: 5 de tipo `prompt` (Haiku) y 2 de tipo `agent`. Cada llamada suma coste.
+El plugin trae 9 handlers: 7 de tipo `prompt` (Haiku) y 2 de tipo `agent`. Cada llamada suma coste.
 
 | Hook | Cuándo | Qué hace |
 |------|--------|----------|
@@ -69,8 +69,12 @@ El plugin trae 7 hooks: 5 de tipo `prompt` (Haiku) y 2 de tipo `agent`. Cada lla
 | `SubagentStop` de `cds:reviewer` | al terminar | exige el JSON con `lens`, `rows` y `summary` |
 | `Stop` (sesión principal) | en cada turno principal | si el mensaje da el trabajo por hecho sin evidencia observada o sin línea `Risk:`, lo devuelve |
 | `TaskCompleted` | al marcar una tarea como completada | la rechaza si la entrada no menciona evidencia observada (salida de comandos, resultado de tests, relectura) |
-| `PreToolUse` `git push` (agente) | antes de cada push | lee el transcript; bloquea force push, push directo a main/master, `--no-verify` y pushes sin checks con salida observada |
-| `PreToolUse` `gh pr create` (agente) | antes de crear un PR | lee el transcript; bloquea `--fill` sin `--draft` y PRs sin checks con salida observada |
+| `PreToolUse` `git push` (comando, Haiku) | antes de cada push | juzga solo el comando; bloquea force push (`--force`, `-f`, `+refspec`), `--force-with-lease` a main/master, push directo a main/master y `--no-verify` |
+| `PreToolUse` `git push` (transcript, agente) | antes de cada push | lee el transcript; bloquea solo si la sesión cambió archivos y no hay checks con salida observada ni motivo declarado de por qué no aplican; un push de trabajo ya commiteado desde una sesión nueva pasa |
+| `PreToolUse` `gh pr create` (comando, Haiku) | antes de crear un PR | juzga solo el comando; bloquea `--fill`/`--fill-first` sin `--draft` |
+| `PreToolUse` `gh pr create` (transcript, agente) | antes de crear un PR | misma comprobación de transcript que el push |
+
+La comprobación del comando (Haiku) corre siempre. La del transcript es un hook de agente experimental: puede tardar y, si da error o agota el tiempo (60 s), no bloquea; la comprobación del comando sigue protegiendo. Los dos prompts de agente en `plugins/cds/hooks/hooks.json` son idénticos salvo la primera frase (el formato no admite variables): edítalos juntos.
 
 El hook `Stop` corre en todos los turnos de la sesión principal, por lo que es el de mayor coste. Los hooks de tipo `agent` son experimentales (leen el transcript con Read, Grep y Glob) y pueden cambiar en futuras versiones de Claude Code.
 
