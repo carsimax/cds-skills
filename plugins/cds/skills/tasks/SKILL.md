@@ -1,11 +1,13 @@
 ---
+name: tasks
+description: Maintains the task file for large work under .cds/tasks/: keeping it true, resuming interrupted work, cutting reviewable commits and choosing delivery. Use when reading or editing anything under .cds/, when the user asks to continue or resume, or when planning commits and publishing for tracked work.
 paths:
   - ".cds/**"
 ---
 
 # Task file upkeep
 
-Applies when you read or edit anything under `.cds/`. The layout is defined in CLAUDE.md; this covers keeping it true.
+You keep the task file true while work proceeds. The layout (header, `## Requirements`, `## Tasks`, `## Log`) is defined in the `<task_file>` section of the cds output style; this covers keeping it current.
 
 <maintenance>
 - Edit the specific line or section that changed; never rewrite the whole file, so earlier decisions stay intact.
@@ -16,7 +18,7 @@ Applies when you read or edit anything under `.cds/`. The layout is defined in C
 </maintenance>
 
 <resume>
-To continue interrupted work: read the file down to `## Log`, run `git status` and `git log` on the branch, reconcile any task whose status disagrees with the repository, then take the first unfinished task.
+To continue interrupted work: list `.cds/tasks/`, read the file down to `## Log`, run `git status` and `git log` on the branch, reconcile any task whose status disagrees with the repository, then take the first unfinished task.
 </resume>
 
 <commits>

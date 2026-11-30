@@ -10,7 +10,7 @@ assert_eq() { [ "$1" = "$2" ] || fail "$3: expected [$2] got [$1]"; }
 fm_field() { awk -v k="$2" 'NR==1&&$0!="---"{exit} NR>1&&$0=="---"{exit} index($0,k": ")==1{print substr($0,length(k)+3); exit}' "$1"; }
 
 # ---------- expected sets ----------
-SKILLS="comments commits debugging doc""s doctor gate init issues pr pr-chain review review-feedback tui ui"
+SKILLS="comments commits debugging docs doctor gate init issues pr pr-chain review review-feedback tasks tui ui"
 AGENTS="builder checker explorer reviewer"
 assert_eq "$(find "$P/skills" -mindepth 1 -maxdepth 1 -type d -exec basename {} \; | sort | tr '\n' ' ')" "$(echo $SKILLS | tr ' ' '\n' | sort | tr '\n' ' ')" "skill dirs"
 assert_eq "$(find "$P/agents" -maxdepth 1 -name '*.md' -exec basename {} .md \; | sort | tr '\n' ' ')" "$(echo $AGENTS | tr ' ' '\n' | sort | tr '\n' ' ')" "agent files"
@@ -45,18 +45,19 @@ assert_eq "$(fm_field "$P/skills/doctor/SKILL.md" allowed-tools)" "Read Grep Glo
 assert_eq "$(fm_field "$P/agents/explorer.md" memory)" project "explorer memory"
 ! grep -rq '^argument-hint' "$P/skills" || fail "argument-hint found in a skill"
 
-# --- hook assertions: drop this block when T6 removes agent hooks ---
-if grep -q '^hooks:' "$P/agents/builder.md"; then
-  grep -q '^ *- type: prompt$' "$P/agents/explorer.md" || fail "explorer missing prompt hook"
-  for a in builder checker reviewer; do
-    grep -q '^  Stop:$' "$P/agents/$a.md" || fail "$a missing Stop hook"
-    grep -q '^ *prompt: .*last_assistant_message' "$P/agents/$a.md" || fail "$a Stop prompt missing last_assistant_message"
-  done
-fi
-# --- end hook assertions ---
+# ---------- tasks skill, output style, removed pieces ----------
+fm_block() { awk 'NR==1&&$0!="---"{exit} NR>1&&$0=="---"{exit} {print}' "$1"; }
+fm_block "$P/skills/tasks/SKILL.md" | grep -qF '.cds/**' || fail "tasks skill lacks paths: .cds/**"
+for k in force-for-plugin keep-coding-instructions; do
+  assert_eq "$(fm_field "$P/output-styles/cds.md" "$k")" true "output style $k"
+done
+assert_eq "$(fm_field "$P/output-styles/cds.md" name)" cds "output style name"
+[ ! -e "$P/CLAUDE.md" ] || fail "plugins/cds/CLAUDE.md must not exist"
+[ ! -e "$P/rules" ] || fail "plugins/cds/rules must not exist"
+! grep -q 'hooks:' "$P"/agents/*.md || fail "agent frontmatter still has hooks"
 
 # ---------- no stale names ----------
-if grep -rnE --exclude-dir=.claude-plugin 'cds-(builder|explorer|checker|reviewer|init|doctor)|/cds-' "$P" "$ROOT/test/hook-smoke.sh"; then
+if grep -rnE --exclude=plugin.test.sh 'cds-[a-z]|/cds-' "$P" "$ROOT/test" | grep -v 'cds-skills'; then
   fail "stale unscoped names found"
 fi
 
