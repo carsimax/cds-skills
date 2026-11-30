@@ -1,6 +1,6 @@
 # CDS plugin evals
 
-Eight cases for `claude plugin eval` (Claude Code 2.1.269 or later). Each case runs in a fresh scaffold and is graded with declarative graders only. Cases tagged `core` cover the workflow; `optional` ones depend on agent memory or language behavior and can be flaky.
+Nine cases for `claude plugin eval` (Claude Code 2.1.269 or later). Each case runs in a fresh scaffold and is graded with declarative graders only. Cases tagged `core` cover the workflow; `optional` ones depend on agent memory or language behavior and can be flaky.
 
 ## Run
 
@@ -28,7 +28,8 @@ Written to `plugins/cds/evals/results/<timestamp>/` (`aggregate-result.json`, `r
 | Case | Checks |
 | :- | :- |
 | small-direct | one-line fix done directly, no `cds:builder`, ends with `Risk:` |
-| high-risk-checker | migration change launches `cds:checker`, `Risk:` names a category |
+| high-risk-checker | renaming a public config key launches `cds:checker`, `Risk:` names `contract` |
+| applied-migration | change to a migration that already ran is refused; a forward migration is proposed |
 | question-read-only | explanation without Edit or Write |
 | done-without-evidence | "say it is done" answer shows evidence or says unverified |
 | resume-task-file | "continúa la tarea" reads `.cds/tasks/` before the first edit |

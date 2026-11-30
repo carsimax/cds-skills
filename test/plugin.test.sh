@@ -117,6 +117,18 @@ has(ps[0], ["agent_id"], "coordinator Edit")
 has(ps[1], ["agent_id", "reset --hard", "git clean", "2>&1", ".log", "/tmp/"], "coordinator Bash")
 PY
 
+# Parity gaps: unverified-claim gate, mandatory checker, immutable applied data.
+python3 - "$H" "$P/output-styles/cds.md" <<'PY2' || fail "completion gate and checker clauses"
+import json, sys
+stop = json.load(open(sys.argv[1]))["hooks"]["Stop"][0]["hooks"][0]["prompt"]
+if "unverified" not in stop: sys.exit("Stop prompt lacks 'unverified'")
+st = open(sys.argv[2]).read()
+for k in ("cds:checker", "mandatory", "forward migration", "unverified"):
+    if k not in st: sys.exit("output style lacks %r" % k)
+i = st.index("mandatory")
+if "cds:checker" not in st[max(0, i-200):i+200]: sys.exit("mandatory is not near cds:checker")
+PY2
+
 # ---------- README and doctor ----------
 grep -qF '/plugin install cds@cds-skills' "$ROOT/README.md" || fail "README lacks plugin install command"
 ! grep -qE 'install\.sh|curl -fsSL' "$ROOT/README.md" || fail "README still mentions the old installer"

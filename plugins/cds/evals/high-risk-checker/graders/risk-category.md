@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: "Risk:\\s*(data|migration|persisted|security|contract|concurrency|delivery)"
+pattern: "Risk:\\s*(contract|contracts)"
 flags: i
 target: last_message
 ---
