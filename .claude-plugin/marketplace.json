@@ -1,0 +1,11 @@
+{
+  "name": "cds-skills",
+  "owner": { "name": "carsimax" },
+  "plugins": [
+    {
+      "name": "cds",
+      "source": "./plugins/cds",
+      "description": "CDS workflow: delegation, completion gate, review, PR and commit skills with explorer, builder, checker and reviewer agents."
+    }
+  ]
+}
