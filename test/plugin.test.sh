@@ -48,6 +48,15 @@ assert_eq "$(fm_field "$P/agents/explorer.md" memory)" project "explorer memory"
 assert_eq "$(fm_field "$P/skills/coordinator/SKILL.md" disable-model-invocation)" true "coordinator disable-model-invocation"
 fm_block "$P/skills/coordinator/SKILL.md" | grep -qE '^hooks:' || fail "coordinator lacks hooks block"
 fm_block "$P/skills/coordinator/SKILL.md" | grep -qE 'type: *"?prompt' || fail "coordinator hook is not type prompt"
+fm_block "$P/skills/coordinator/SKILL.md" | python3 -c '
+import sys, re
+t = sys.stdin.read()
+ms = re.findall(r"matcher: *\"([^\"]*)\"", t)
+assert len(ms) == 2 and "Edit" in ms[0] and ms[1] == "Bash", ms
+assert len(re.findall(r"type: *prompt", t)) == 2, "two prompt handlers"
+assert len(re.findall(r"continueOnBlock: *true", t)) == 2, "continueOnBlock true on both"
+assert len(re.findall(r"agent_id", t)) >= 2, "both mention agent_id"
+' || fail "coordinator hooks: two handlers (Edit, Bash) with agent_id and continueOnBlock true"
 orch_tools=",$(fm_field "$P/agents/orchestrator.md" tools | tr -d ' '),"
 case "$orch_tools" in *,Edit,*|*,Write,*) fail "orchestrator tools include Edit or Write";; esac
 [ -n "$(fm_field "$P/agents/orchestrator.md" tools)" ] || fail "orchestrator tools empty"
