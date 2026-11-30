@@ -93,14 +93,8 @@ need(len(h.get("TaskCompleted", [])) >= 1, "TaskCompleted entry")
 pts = [x for e in h["PreToolUse"] for x in e["hooks"]]
 for rule in ifs:
     hs_ = [x for x in pts if x.get("if") == rule]
-    need(sorted(x.get("type") for x in hs_) == ["agent", "prompt"] and all(x.get("prompt") for x in hs_), "%s needs one prompt and one agent handler" % rule)
-    pr = next(x for x in hs_ if x["type"] == "prompt")
-    ag = next(x for x in hs_ if x["type"] == "agent")
-    need(pr.get("model") == "haiku", "%s prompt handler must use haiku" % rule)
-    need(ag.get("timeout") == 60, "%s agent handler timeout 60" % rule)
-    need("no stated reason" in ag["prompt"], "%s agent prompt lacks 'no stated reason'" % rule)
-agp = [x["prompt"].split(". ", 1)[1] for x in pts if x["type"] == "agent"]
-need(len(agp) == 2 and agp[0] == agp[1], "agent prompts must share the same tail after the first sentence")
+    need(len(hs_) == 1 and hs_[0].get("type") == "prompt" and hs_[0].get("model") == "haiku" and hs_[0].get("prompt"), "%s needs exactly one prompt/haiku handler" % rule)
+need(not any(x.get("type") == "agent" for evs in h.values() for e in evs for x in e["hooks"]), "no handler may be type agent")
 hs = [x for k, evs in h.items() if k != "PreToolUse" for e in evs for x in e["hooks"]]
 need(hs and all(x.get("type") == "prompt" and x.get("model") == "haiku" and x.get("prompt") for x in hs), "other handlers must be prompt/haiku")
 PY

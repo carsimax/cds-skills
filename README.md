@@ -60,7 +60,7 @@ Se pide a los agentes nativos (Explore, Plan, general-purpose) que se ejecuten c
 
 ## Hooks
 
-El plugin trae 9 handlers: 7 de tipo `prompt` (Haiku) y 2 de tipo `agent`. Cada llamada suma coste.
+El plugin trae 7 hooks, todos de tipo `prompt` (Haiku). Cada llamada suma coste.
 
 | Hook | Cuándo | Qué hace |
 |------|--------|----------|
@@ -69,14 +69,12 @@ El plugin trae 9 handlers: 7 de tipo `prompt` (Haiku) y 2 de tipo `agent`. Cada 
 | `SubagentStop` de `cds:reviewer` | al terminar | exige el JSON con `lens`, `rows` y `summary` |
 | `Stop` (sesión principal) | en cada turno principal | si el mensaje da el trabajo por hecho sin evidencia observada o sin línea `Risk:`, lo devuelve |
 | `TaskCompleted` | al marcar una tarea como completada | la rechaza si la entrada no menciona evidencia observada (salida de comandos, resultado de tests, relectura) |
-| `PreToolUse` `git push` (comando, Haiku) | antes de cada push | juzga solo el comando; bloquea force push (`--force`, `-f`, `+refspec`), `--force-with-lease` a main/master, push directo a main/master y `--no-verify` |
-| `PreToolUse` `git push` (transcript, agente) | antes de cada push | lee el transcript; bloquea solo si la sesión cambió archivos y no hay checks con salida observada ni motivo declarado de por qué no aplican; un push de trabajo ya commiteado desde una sesión nueva pasa |
-| `PreToolUse` `gh pr create` (comando, Haiku) | antes de crear un PR | juzga solo el comando; bloquea `--fill`/`--fill-first` sin `--draft` |
-| `PreToolUse` `gh pr create` (transcript, agente) | antes de crear un PR | misma comprobación de transcript que el push |
+| `PreToolUse` `git push` | antes de cada push | juzga solo el comando; bloquea force push (`--force`, `-f`, `+refspec`), `--force-with-lease` a main/master, push directo a main/master y `--no-verify` |
+| `PreToolUse` `gh pr create` | antes de crear un PR | juzga solo el comando; bloquea `--fill`/`--fill-first` sin `--draft` |
 
-La comprobación del comando (Haiku) corre siempre. La del transcript es un hook de agente experimental: puede tardar y, si da error o agota el tiempo (60 s), no bloquea; la comprobación del comando sigue protegiendo. Los dos prompts de agente en `plugins/cds/hooks/hooks.json` son idénticos salvo la primera frase (el formato no admite variables): edítalos juntos.
+La compuerta de publicación juzga solo el comando. La evidencia de checks la exige la compuerta de finalización (`Stop`). Se probó una variante que leía el transcript con un hook de agente y se quitó: dejaba pasar pushes sin checks (el transcript llega con retraso y las ediciones delegadas no aparecen en el del hilo principal) y añadía 13-16 s por push.
 
-El hook `Stop` corre en todos los turnos de la sesión principal, por lo que es el de mayor coste. Los hooks de tipo `agent` son experimentales (leen el transcript con Read, Grep y Glob) y pueden cambiar en futuras versiones de Claude Code.
+El hook `Stop` corre en todos los turnos de la sesión principal, por lo que es el de mayor coste.
 
 `TaskCompleted` aún no está verificado en vivo: `claude -p` no tiene herramientas de tareas, así que no se pudo observar su disparo.
 
@@ -102,7 +100,7 @@ Cada ejecución llama a Claude y tiene coste: empieza con `--runs 1`. Detalles e
 
 ## Qué no incluye
 
-- Scripts: los hooks son de tipo `prompt` o `agent`.
+- Scripts: los hooks son de tipo `prompt`.
 - Servidores MCP.
 - Ediciones a tu `CLAUDE.md` global o de proyecto (solo `/cds:init` escribe en el del proyecto, con tu confirmación).
 - Delegación configurable: es fija.
