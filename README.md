@@ -50,7 +50,7 @@ El destino es `~/.claude`, o `$CLAUDE_CONFIG_DIR` cuando está definida.
 
 | Path | Contenido |
 |------|-----------|
-| `skills/cds*` | 12 skills |
+| `skills/cds*` | 14 skills |
 | `agents/cds-*.md` | 4 agentes |
 | `rules/cds-*.md` | 3 reglas (delegation, checks, tasks) |
 | `output-styles/cds.md` | el output style `cds` |
@@ -86,7 +86,18 @@ Se pide a los agentes nativos (Explore, Plan, general-purpose) que se ejecuten c
 
 ## Skills
 
-`cds` (el flujo de trabajo), `cds-review`, `cds-debugging`, `cds-review-feedback`, `cds-pr`, `cds-pr-chain`, `cds-commits`, `cds-comments`, `cds-issues`, `cds-docs`, `cds-ui`, `cds-tui`.
+`cds` (el flujo de trabajo), `cds-review`, `cds-debugging`, `cds-review-feedback`, `cds-pr`, `cds-pr-chain`, `cds-commits`, `cds-comments`, `cds-issues`, `cds-docs`, `cds-ui`, `cds-tui`, `cds-init`, `cds-doctor`.
+
+## Primer uso
+
+- En un proyecto nuevo, ejecuta `/cds-init` primero: detecta cómo se prueba y se compila el proyecto y lo guarda en el `CLAUDE.md` del proyecto, solo si tú lo confirmas.
+- Si algo falla (falta el estilo, no aparecen las skills), ejecuta `/cds-doctor`: revisa la instalación sin modificar nada y te dice cómo arreglarla.
+- `Risk: none` al final de un cambio significa que no toca ninguna categoría de riesgo (datos, seguridad, contratos, concurrencia, entrega); si hay riesgo, lo nombra y pide una revisión independiente.
+- `.cds/tasks/` guarda el archivo de una tarea grande (requisitos, tareas, bitácora); se versiona con el código para que el equipo comparta el contexto.
+- Los agentes son cuatro: explorador, constructor, verificador y revisor; el flujo los usa solo cuando conviene.
+- Antes de publicar, el sistema te pregunta (por ejemplo si dividir en PRs encadenados); nunca hace push ni abre un PR por su cuenta.
+- Frases útiles: "revisa esto", "esto es grande, crea el archivo de tareas", "continúa la tarea X".
+- El sistema solo explora, prueba, verifica y registra; tú decides el alcance, las decisiones de producto y cuándo publicar.
 
 ## Qué no incluye
 

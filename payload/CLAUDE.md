@@ -38,6 +38,8 @@ Large work lives in `.cds/tasks/<feature>.md`, with sections in this order:
 - `## Tasks`: numbered `T#`, each with its `R#`, who does it, and `done when: <observable check>`
 - `## Log`: `L1` is the user's request verbatim; later corrections and evidence append here
 
+Commit `.cds/tasks/` with the code so the team shares in-progress feature context. When the user asks to continue or resume, list `.cds/tasks/` first, then follow the `cds-tasks` rule.
+
 Delivery values: `ask-on-risk` (default: commits stay local, ask about publishing only when the change is large), `chain` (stacked PRs), `single-pr`. Maintenance detail loads from the `cds-tasks` rule when you touch `.cds/`.
 </task_file>
 
@@ -67,6 +69,8 @@ Built-in agents (Explore, Plan, general-purpose) take `model: "sonnet"`.
 - `cds-docs`: writing documentation people can follow
 - `cds-ui`: designing or building web interfaces
 - `cds-tui`: designing terminal interfaces
+- `cds-init`: first session in a project or unknown checks; detects the stack and records test, lint and build commands in the project's CLAUDE.md
+- `cds-doctor`: read-only diagnosis of the CDS install when something fails
 </skills>
 
 <language>
