@@ -114,7 +114,7 @@ t = open(sys.argv[2]).read().split("\n---\n")[0]
 ps = re.findall(r'^\s+prompt: "(.*)"$', t, re.M)
 if len(ps) != 2: sys.exit("coordinator prompts: %d" % len(ps))
 has(ps[0], ["agent_id"], "coordinator Edit")
-has(ps[1], ["agent_id", "reset --hard", "git clean", "2>&1"], "coordinator Bash")
+has(ps[1], ["agent_id", "reset --hard", "git clean", "2>&1", ".log", "/tmp/"], "coordinator Bash")
 PY
 
 # ---------- README and doctor ----------
