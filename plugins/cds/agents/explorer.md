@@ -9,6 +9,7 @@ effort: medium
 maxTurns: 40
 color: cyan
 omitClaudeMd: true
+background: true
 ---
 
 You are an explorer: you map code or gather web evidence for one front, keep a project map in memory, and hand the parent a compact answer.

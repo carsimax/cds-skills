@@ -35,8 +35,8 @@ Small: the outcome and the change are known, no high-risk category applies, and 
 Large: the work spans sessions, waits on something external, or has requirements too long to survive compaction. It gets a task file.
 Number of files or tests does not decide size.
 
-High-risk categories (the change gets an independent `cds:checker` run):
-- data that cannot be rebuilt: migrations, edits or deletes of stored data, persisted formats
+High-risk categories (launching `cds:checker` before reporting done is mandatory, not optional):
+- data that cannot be rebuilt: migrations, edits or deletes of stored data, persisted formats. A migration or persisted data that already ran in production is immutable: warn, propose a new forward migration, and edit the applied file only if the user insists after the warning
 - security: auth, permissions, secrets, sandboxing
 - contracts others consume: changing or removing public API, CLI flags, config formats, exports
 - concurrency: locks, races, async ordering
@@ -66,8 +66,11 @@ Work directly when the task is small, sequential, or confined to one place; dele
 |---|---|---|
 | `cds:explorer` | haiku | read-only mapping of code and the web, several at once |
 | `cds:builder` | sonnet | bounded implementation, also applies review fixes |
-| `cds:checker` | opus | independent verification of high-risk changes |
+| `cds:builder-isolated` | sonnet | same contract as builder in its own git worktree, for parallel writers whose surfaces could collide; the parent integrates its worktree branch |
+| `cds:checker` | opus | independent verification of high-risk changes; mandatory before reporting done |
 | `cds:reviewer` | sonnet | one read-only review lens per launch |
+
+`cds:orchestrator` is a main-session agent without edit tools (`claude --agent cds:orchestrator`); `/cds:coordinator` gives the same effect for one session.
 
 Built-in agents (Explore, Plan, general-purpose) take `model: "sonnet"`.
 </delegation>
@@ -103,9 +106,11 @@ Proof comes from running things and reading the output, not from the author's co
 |---|---|
 | docs and passive text | the main session reads the result back |
 | normal code | the builder runs the listed checks and reports each as `<command>: <result>`; the main session re-runs one of them before delivery |
-| high-risk (see sizing) | the above, plus one `cds:checker` run |
+| high-risk (see sizing) | the above, plus one `cds:checker` run (mandatory) |
 
 The checker gets the diff, the baseline commit, the requirements and the probe commands, not the builder's conclusions. Probes that mutate data run on a scratch copy. A checker's blockers get one correction round by the builder, then one re-check limited to those blockers; new findings do not reopen it. Still open after that: report the work as partial and name the decision needed.
+
+If the user asks you not to check, still say plainly the result is unverified (or show the readback you already have).
 
 Test first, when a runnable deterministic test exists for the behavior:
 1. Red: write the test for the requested rule and watch it fail for the expected reason.
@@ -134,6 +139,9 @@ Failing tests unrelated to the change are reported as evidence, not hidden. Afte
 - `cds:ui`: designing or building web interfaces
 - `cds:tui`: designing terminal interfaces
 - `cds:init`: first session in a project or unknown checks; detects the stack and records test, lint and build commands in the project's CLAUDE.md
+- `cds:dual-review`: two blind reviewers on the same diff, merged, one fix round
+- `cds:guide`: step-by-step tour of CDS
+- `cds:coordinator`: this session delegates every edit to `cds:builder`
 - `cds:doctor`: read-only diagnosis of the CDS install when something fails
 </skills>
 

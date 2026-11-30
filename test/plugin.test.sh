@@ -9,9 +9,11 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 assert_eq() { [ "$1" = "$2" ] || fail "$3: expected [$2] got [$1]"; }
 fm_field() { awk -v k="$2" 'NR==1&&$0!="---"{exit} NR>1&&$0=="---"{exit} index($0,k": ")==1{print substr($0,length(k)+3); exit}' "$1"; }
 
+fm_block() { awk 'NR==1&&$0!="---"{exit} NR>1&&$0=="---"{exit} {print}' "$1"; }
+
 # ---------- expected sets ----------
-SKILLS="comments commits debugging docs doctor gate init issues pr pr-chain review review-feedback tasks tui ui"
-AGENTS="builder checker explorer reviewer"
+SKILLS="comments commits coordinator debugging docs doctor dual-review gate guide init issues pr pr-chain review review-feedback tasks tui ui"
+AGENTS="builder builder-isolated checker explorer orchestrator reviewer"
 assert_eq "$(find "$P/skills" -mindepth 1 -maxdepth 1 -type d -exec basename {} \; | sort | tr '\n' ' ')" "$(echo $SKILLS | tr ' ' '\n' | sort | tr '\n' ' ')" "skill dirs"
 assert_eq "$(find "$P/agents" -maxdepth 1 -name '*.md' -exec basename {} .md \; | sort | tr '\n' ' ')" "$(echo $AGENTS | tr ' ' '\n' | sort | tr '\n' ' ')" "agent files"
 
@@ -43,10 +45,27 @@ for s in init doctor; do
 done
 assert_eq "$(fm_field "$P/skills/doctor/SKILL.md" allowed-tools)" "Read Grep Glob" "doctor allowed-tools"
 assert_eq "$(fm_field "$P/agents/explorer.md" memory)" project "explorer memory"
+assert_eq "$(fm_field "$P/skills/coordinator/SKILL.md" disable-model-invocation)" true "coordinator disable-model-invocation"
+fm_block "$P/skills/coordinator/SKILL.md" | grep -qE '^hooks:' || fail "coordinator lacks hooks block"
+fm_block "$P/skills/coordinator/SKILL.md" | grep -qE 'type: *"?prompt' || fail "coordinator hook is not type prompt"
+fm_block "$P/skills/coordinator/SKILL.md" | python3 -c '
+import sys, re
+t = sys.stdin.read()
+ms = re.findall(r"matcher: *\"([^\"]*)\"", t)
+assert len(ms) == 2 and "Edit" in ms[0] and ms[1] == "Bash", ms
+assert len(re.findall(r"type: *prompt", t)) == 2, "two prompt handlers"
+assert len(re.findall(r"continueOnBlock: *true", t)) == 2, "continueOnBlock true on both"
+assert len(re.findall(r"agent_id", t)) >= 2, "both mention agent_id"
+' || fail "coordinator hooks: two handlers (Edit, Bash) with agent_id and continueOnBlock true"
+orch_tools=",$(fm_field "$P/agents/orchestrator.md" tools | tr -d ' '),"
+case "$orch_tools" in *,Edit,*|*,Write,*) fail "orchestrator tools include Edit or Write";; esac
+[ -n "$(fm_field "$P/agents/orchestrator.md" tools)" ] || fail "orchestrator tools empty"
+assert_eq "$(fm_field "$P/agents/builder-isolated.md" isolation)" worktree "builder-isolated isolation"
+assert_eq "$(fm_field "$P/agents/explorer.md" background)" true "explorer background"
+[ "$(find "$P/evals" -mindepth 1 -maxdepth 1 -type d ! -name results | wc -l)" -ge 6 ] || fail "evals has fewer than 6 case dirs"
 ! grep -rq '^argument-hint' "$P/skills" || fail "argument-hint found in a skill"
 
 # ---------- tasks skill, output style, removed pieces ----------
-fm_block() { awk 'NR==1&&$0!="---"{exit} NR>1&&$0=="---"{exit} {print}' "$1"; }
 fm_block "$P/skills/tasks/SKILL.md" | grep -qF '.cds/**' || fail "tasks skill lacks paths: .cds/**"
 for k in force-for-plugin keep-coding-instructions; do
   assert_eq "$(fm_field "$P/output-styles/cds.md" "$k")" true "output style $k"
@@ -67,12 +86,48 @@ def need(c, m):
     if not c: sys.exit(m)
 need({e["matcher"] for e in h.get("SubagentStop", [])} == {"^cds:builder$", "^cds:checker$", "^cds:reviewer$"}, "SubagentStop matchers")
 need(len(h.get("Stop", [])) == 1, "Stop entry")
-ifs = sorted(x.get("if") for e in h.get("PreToolUse", []) for x in e["hooks"])
+ifs = sorted({x.get("if") for e in h.get("PreToolUse", []) for x in e["hooks"]})
 need(ifs == ["Bash(gh pr create *)", "Bash(git push *)"], "PreToolUse if rules: %s" % ifs)
 need(all(e.get("matcher") == "Bash" for e in h["PreToolUse"]), "PreToolUse matcher Bash")
-hs = [x for evs in h.values() for e in evs for x in e["hooks"]]
-need(hs and all(x.get("type") == "prompt" and x.get("model") == "haiku" and x.get("prompt") for x in hs), "every handler must be prompt/haiku")
+need(len(h.get("TaskCompleted", [])) >= 1, "TaskCompleted entry")
+pts = [x for e in h["PreToolUse"] for x in e["hooks"]]
+for rule in ifs:
+    hs_ = [x for x in pts if x.get("if") == rule]
+    need(len(hs_) == 1 and hs_[0].get("type") == "prompt" and hs_[0].get("model") == "haiku" and hs_[0].get("prompt"), "%s needs exactly one prompt/haiku handler" % rule)
+need(not any(x.get("type") == "agent" for evs in h.values() for e in evs for x in e["hooks"]), "no handler may be type agent")
+hs = [x for k, evs in h.items() if k != "PreToolUse" for e in evs for x in e["hooks"]]
+need(hs and all(x.get("type") == "prompt" and x.get("model") == "haiku" and x.get("prompt") for x in hs), "other handlers must be prompt/haiku")
 PY
+
+# Key prompt clauses: a weakened edit must fail here.
+python3 - "$H" "$P/skills/coordinator/SKILL.md" <<'PY' || fail "key prompt clauses"
+import json, re, sys
+h = json.load(open(sys.argv[1]))["hooks"]["PreToolUse"]
+def pr(rule):
+    return [x for e in h for x in e["hooks"] if x.get("if") == rule][0]["prompt"]
+def has(p, ks, what):
+    miss = [k for k in ks if k not in p]
+    if miss: sys.exit("%s prompt lacks %s" % (what, miss))
+has(pr("Bash(git push *)"), ["--force", "main", "--no-verify"], "git push")
+has(pr("Bash(gh pr create *)"), ["--fill", "--draft"], "gh pr create")
+t = open(sys.argv[2]).read().split("\n---\n")[0]
+ps = re.findall(r'^\s+prompt: "(.*)"$', t, re.M)
+if len(ps) != 2: sys.exit("coordinator prompts: %d" % len(ps))
+has(ps[0], ["agent_id"], "coordinator Edit")
+has(ps[1], ["agent_id", "reset --hard", "git clean", "2>&1", ".log", "/tmp/"], "coordinator Bash")
+PY
+
+# Parity gaps: unverified-claim gate, mandatory checker, immutable applied data.
+python3 - "$H" "$P/output-styles/cds.md" <<'PY2' || fail "completion gate and checker clauses"
+import json, sys
+stop = json.load(open(sys.argv[1]))["hooks"]["Stop"][0]["hooks"][0]["prompt"]
+if "unverified" not in stop: sys.exit("Stop prompt lacks 'unverified'")
+st = open(sys.argv[2]).read()
+for k in ("cds:checker", "mandatory", "forward migration", "unverified"):
+    if k not in st: sys.exit("output style lacks %r" % k)
+i = st.index("mandatory")
+if "cds:checker" not in st[max(0, i-200):i+200]: sys.exit("mandatory is not near cds:checker")
+PY2
 
 # ---------- README and doctor ----------
 grep -qF '/plugin install cds@cds-skills' "$ROOT/README.md" || fail "README lacks plugin install command"
