@@ -66,7 +66,7 @@ Write-Text (Join-Path $T 'settings.json') "{`"theme`":`"dark`"}`n"
 
 $r = Run-Install
 if ($r.Code -ne 0) { Fail "install failed: $($r.Out)" }
-Assert-Eq @(Get-ChildItem -LiteralPath (Join-Path $T 'skills') -Directory -Filter 'cds*').Count 12 'skill dirs'
+Assert-Eq @(Get-ChildItem -LiteralPath (Join-Path $T 'skills') -Directory -Filter 'cds*').Count 14 'skill dirs'
 foreach ($s in Get-ChildItem -LiteralPath (Join-Path $Payload 'skills') -Directory) {
   Assert-File (Join-Path $T "skills\$($s.Name)\SKILL.md")
 }
@@ -77,7 +77,7 @@ Assert-File (Join-Path $T 'output-styles\cds.md')
 Assert-File (Join-Path $T 'cds-skills\uninstall.ps1')
 Assert-File (Join-Path $T 'cds-skills\manifest.txt')
 $manifest = @((Read-Text (Join-Path $T 'cds-skills\manifest.txt')) -split "`n" | Where-Object { $_ -ne '' })
-Assert-Eq $manifest.Count 20 'manifest entries'
+Assert-Eq $manifest.Count 22 'manifest entries'
 foreach ($e in 'skills/cds-pr', 'agents/cds-builder.md', 'rules/cds-tasks.md', 'output-styles/cds.md') {
   if ($manifest -cnotcontains $e) { Fail "manifest lacks $e" }
 }
@@ -122,7 +122,7 @@ Assert-Absent (Join-Path $T 'agents\cds-old.md')
 Assert-File (Join-Path $T 'agents\mine.md')
 Assert-File (Join-Path $T 'agents\other-user.md')
 Assert-File (Join-Path $H 'escape.txt')
-Assert-Eq @((Read-Text $mf) -split "`n" | Where-Object { $_ -ne '' }).Count 20 'manifest after reinstall'
+Assert-Eq @((Read-Text $mf) -split "`n" | Where-Object { $_ -ne '' }).Count 22 'manifest after reinstall'
 Assert-Eq (Count-Glob $T 'CLAUDE.md.cds-backup-*') 2 'backups after reinstall'
 
 # ---------- uninstall ----------

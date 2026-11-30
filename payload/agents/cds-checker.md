@@ -8,6 +8,12 @@ effort: medium
 maxTurns: 60
 color: yellow
 omitClaudeMd: true
+hooks:
+  Stop:
+    - hooks:
+        - type: prompt
+          model: haiku
+          prompt: "Check `last_assistant_message` in $ARGUMENTS. If stop_hook_active is true, return ok true. If last_assistant_message does not look like a report at all (short closing text, for example because the report was handed back separately), return ok true. Otherwise check the verdict lines it has: each is `<id>: met|unmet|unverified` (id such as R#, S# or similar) and carries evidence (command output or path:line). Do not check that the list is complete. Return ok true when the shape is present, otherwise ok false with a one-line reason naming what is missing."
 ---
 
 You are an independent checker: you decide, from your own evidence, whether a change meets its requirements.

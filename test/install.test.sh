@@ -31,7 +31,7 @@ printf '{"theme":"dark"}\n' > "$T/settings.json"
 
 OUT="$(run_install 2>&1)" || fail "install failed: $OUT"
 
-assert_eq "$(find "$T/skills" -mindepth 1 -maxdepth 1 -type d -name 'cds*' | wc -l | tr -d ' ')" 12 "skill dirs"
+assert_eq "$(find "$T/skills" -mindepth 1 -maxdepth 1 -type d -name 'cds*' | wc -l | tr -d ' ')" 14 "skill dirs"
 for s in "$ROOT"/payload/skills/*/; do
   assert_file "$T/skills/$(basename "$s")/SKILL.md"
 done
@@ -41,7 +41,7 @@ assert_eq "$(find "$T/rules" -maxdepth 1 -name 'cds-*.md' | wc -l | tr -d ' ')" 
 assert_file "$T/output-styles/cds.md"
 assert_file "$T/cds-skills/uninstall.sh"
 assert_file "$T/cds-skills/manifest.txt"
-assert_eq "$(wc -l < "$T/cds-skills/manifest.txt" | tr -d ' ')" 20 "manifest entries"
+assert_eq "$(wc -l < "$T/cds-skills/manifest.txt" | tr -d ' ')" 22 "manifest entries"
 grep -qx 'skills/cds-pr' "$T/cds-skills/manifest.txt" || fail "manifest lacks skill"
 grep -qx 'agents/cds-builder.md' "$T/cds-skills/manifest.txt" || fail "manifest lacks agent"
 grep -qx 'rules/cds-tasks.md' "$T/cds-skills/manifest.txt" || fail "manifest lacks rule"
@@ -82,7 +82,7 @@ assert_absent "$T/agents/cds-old.md"
 assert_file "$T/agents/mine.md"
 assert_file "$T/agents/other-user.md"
 assert_file "$H/escape.txt"
-assert_eq "$(wc -l < "$T/cds-skills/manifest.txt" | tr -d ' ')" 20 "manifest after reinstall"
+assert_eq "$(wc -l < "$T/cds-skills/manifest.txt" | tr -d ' ')" 22 "manifest after reinstall"
 assert_eq "$(find "$T" -maxdepth 1 -name 'CLAUDE.md.cds-backup-*' | wc -l | tr -d ' ')" 2 "backups after reinstall"
 
 # ---------- uninstall ----------
@@ -226,5 +226,41 @@ if [ "$HAVE_JQ" = 1 ]; then
   run_install >/dev/null 2>&1
   assert_eq "$(ls -l "$T/settings.json" | cut -c1-10)" "-rw-r--r--" "settings.json mode"
 fi
+
+# ---------- payload frontmatter: valid name and description ----------
+fm_field() { awk -v k="$2" 'NR==1&&$0!="---"{exit} NR>1&&$0=="---"{exit} index($0,k": ")==1{print substr($0,length(k)+3); exit}' "$1"; }
+PAYLOAD="${CDS_PAYLOAD_DIR:-$ROOT/payload}"
+for f in "$PAYLOAD"/skills/*/SKILL.md; do
+  [ "$(head -n 1 "$f")" = "---" ] || fail "no frontmatter: $f"
+  assert_eq "$(fm_field "$f" name)" "$(basename "$(dirname "$f")")" "skill name ($f)"
+  d="$(fm_field "$f" description)"
+  [ -n "$d" ] && [ "${#d}" -le 1024 ] || fail "description empty or over 1024 chars: $f"
+done
+for f in "$PAYLOAD"/agents/*.md; do
+  assert_eq "$(fm_field "$f" name)" "$(basename "$f" .md)" "agent name ($f)"
+  [ -n "$(fm_field "$f" description)" ] || fail "agent description empty: $f"
+done
+for s in cds-init cds-doctor; do
+  assert_eq "$(fm_field "$PAYLOAD/skills/$s/SKILL.md" disable-model-invocation)" "true" "$s disable-model-invocation"
+done
+assert_eq "$(fm_field "$PAYLOAD/agents/cds-explorer.md" memory)" "project" "cds-explorer memory"
+grep -q '^ *- type: prompt$' "$PAYLOAD/agents/cds-explorer.md" || fail "cds-explorer missing prompt hook"
+for a in cds-builder cds-checker cds-reviewer; do
+  grep -q '^  Stop:$' "$PAYLOAD/agents/$a.md" || fail "$a missing Stop hook"
+  grep -q '^ *- type: prompt$' "$PAYLOAD/agents/$a.md" || fail "$a missing prompt hook"
+done
+assert_eq "$(fm_field "$PAYLOAD/skills/cds-doctor/SKILL.md" allowed-tools)" "Read Grep Glob" "cds-doctor allowed-tools"
+! grep -rq '^argument-hint' "$PAYLOAD/skills" || fail "argument-hint found in a skill"
+X="$PAYLOAD/agents/cds-explorer.md"
+grep -q '^  PreToolUse:$' "$X" || fail "cds-explorer missing PreToolUse"
+grep -qF 'matcher: "Edit|Write"' "$X" || fail "cds-explorer missing Edit|Write matcher"
+grep -q 'continueOnBlock: true' "$X" || fail "cds-explorer missing continueOnBlock"
+! fm_field "$X" disallowedTools | grep -qE '(^|, )(Edit|Write)(,|$)' || fail "cds-explorer disallows Edit/Write"
+for a in cds-explorer cds-builder cds-checker cds-reviewer; do
+  grep -q '^ *model: haiku$' "$PAYLOAD/agents/$a.md" || fail "$a hook missing model: haiku"
+done
+for a in cds-builder cds-checker cds-reviewer; do
+  grep -q '^ *prompt: .*last_assistant_message' "$PAYLOAD/agents/$a.md" || fail "$a Stop prompt missing last_assistant_message"
+done
 
 echo "PASS: all cds-skills install tests"

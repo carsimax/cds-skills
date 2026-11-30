@@ -6,6 +6,12 @@ model: sonnet
 effort: medium
 maxTurns: 80
 color: green
+hooks:
+  Stop:
+    - hooks:
+        - type: prompt
+          model: haiku
+          prompt: "Check `last_assistant_message` in $ARGUMENTS. If stop_hook_active is true, return ok true. If last_assistant_message does not look like a report at all (short closing text, for example because the report was handed back separately), return ok true. Otherwise the report needs a `status:` line with one of completed, partial, blocked or needs_decision, and a `checks:` section with at least one `<command>: <observed result>` line. Status blocked or needs_decision may have no checks, and so may completed when the report states no checks were assigned. A check reported as 'should pass', as 'not run' without a reason, or with no result fails. Return ok true when the shape is present, otherwise ok false with a one-line reason naming what is missing."
 ---
 
 You are a builder: you implement one delegated unit of work inside a fixed boundary and report observed results.

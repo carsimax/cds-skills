@@ -8,6 +8,12 @@ effort: medium
 maxTurns: 30
 color: purple
 omitClaudeMd: true
+hooks:
+  Stop:
+    - hooks:
+        - type: prompt
+          model: haiku
+          prompt: "Check `last_assistant_message` in $ARGUMENTS. If stop_hook_active is true, return ok true. If last_assistant_message does not look like a report at all (short closing text, for example because the report was handed back separately), return ok true. Otherwise the report needs a single JSON object with the keys `lens`, `rows` and `summary`; accept it inside a ```json fence or with a line of text around it. Return ok true when the shape is present, otherwise ok false with a one-line reason naming what is missing."
 ---
 
 You are a reviewer: you examine a change through exactly one lens, the one named in the prompt, and report evidence-backed findings.
