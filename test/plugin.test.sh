@@ -99,6 +99,24 @@ hs = [x for k, evs in h.items() if k != "PreToolUse" for e in evs for x in e["ho
 need(hs and all(x.get("type") == "prompt" and x.get("model") == "haiku" and x.get("prompt") for x in hs), "other handlers must be prompt/haiku")
 PY
 
+# Key prompt clauses: a weakened edit must fail here.
+python3 - "$H" "$P/skills/coordinator/SKILL.md" <<'PY' || fail "key prompt clauses"
+import json, re, sys
+h = json.load(open(sys.argv[1]))["hooks"]["PreToolUse"]
+def pr(rule):
+    return [x for e in h for x in e["hooks"] if x.get("if") == rule][0]["prompt"]
+def has(p, ks, what):
+    miss = [k for k in ks if k not in p]
+    if miss: sys.exit("%s prompt lacks %s" % (what, miss))
+has(pr("Bash(git push *)"), ["--force", "main", "--no-verify"], "git push")
+has(pr("Bash(gh pr create *)"), ["--fill", "--draft"], "gh pr create")
+t = open(sys.argv[2]).read().split("\n---\n")[0]
+ps = re.findall(r'^\s+prompt: "(.*)"$', t, re.M)
+if len(ps) != 2: sys.exit("coordinator prompts: %d" % len(ps))
+has(ps[0], ["agent_id"], "coordinator Edit")
+has(ps[1], ["agent_id", "reset --hard", "git clean", "2>&1"], "coordinator Bash")
+PY
+
 # ---------- README and doctor ----------
 grep -qF '/plugin install cds@cds-skills' "$ROOT/README.md" || fail "README lacks plugin install command"
 ! grep -qE 'install\.sh|curl -fsSL' "$ROOT/README.md" || fail "README still mentions the old installer"
