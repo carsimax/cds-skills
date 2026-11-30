@@ -31,20 +31,20 @@ printf '{"theme":"dark"}\n' > "$T/settings.json"
 
 OUT="$(run_install 2>&1)" || fail "install failed: $OUT"
 
-assert_eq "$(find "$T/skills" -mindepth 1 -maxdepth 1 -type d -name 'cds*' | wc -l | tr -d ' ')" 13 "skill dirs"
+assert_eq "$(find "$T/skills" -mindepth 1 -maxdepth 1 -type d -name 'cds*' | wc -l | tr -d ' ')" 12 "skill dirs"
 for s in "$ROOT"/payload/skills/*/; do
   assert_file "$T/skills/$(basename "$s")/SKILL.md"
 done
 assert_absent "$T/skills/cds/leftover.txt"
-assert_eq "$(find "$T/agents" -maxdepth 1 -name 'cds-*.md' | wc -l | tr -d ' ')" 9 "agents"
+assert_eq "$(find "$T/agents" -maxdepth 1 -name 'cds-*.md' | wc -l | tr -d ' ')" 4 "agents"
 assert_eq "$(find "$T/rules" -maxdepth 1 -name 'cds-*.md' | wc -l | tr -d ' ')" 3 "rules"
 assert_file "$T/output-styles/cds.md"
 assert_file "$T/cds-skills/uninstall.sh"
 assert_file "$T/cds-skills/manifest.txt"
-assert_eq "$(wc -l < "$T/cds-skills/manifest.txt" | tr -d ' ')" 26 "manifest entries"
-grep -qx 'skills/cds-branch-pr' "$T/cds-skills/manifest.txt" || fail "manifest lacks skill"
-grep -qx 'agents/cds-worker.md' "$T/cds-skills/manifest.txt" || fail "manifest lacks agent"
-grep -qx 'rules/cds-tracking.md' "$T/cds-skills/manifest.txt" || fail "manifest lacks rule"
+assert_eq "$(wc -l < "$T/cds-skills/manifest.txt" | tr -d ' ')" 20 "manifest entries"
+grep -qx 'skills/cds-pr' "$T/cds-skills/manifest.txt" || fail "manifest lacks skill"
+grep -qx 'agents/cds-builder.md' "$T/cds-skills/manifest.txt" || fail "manifest lacks agent"
+grep -qx 'rules/cds-tasks.md' "$T/cds-skills/manifest.txt" || fail "manifest lacks rule"
 grep -qx 'output-styles/cds.md' "$T/cds-skills/manifest.txt" || fail "manifest lacks style"
 assert_file "$T/agents/mine.md"
 
@@ -82,7 +82,7 @@ assert_absent "$T/agents/cds-old.md"
 assert_file "$T/agents/mine.md"
 assert_file "$T/agents/other-user.md"
 assert_file "$H/escape.txt"
-assert_eq "$(wc -l < "$T/cds-skills/manifest.txt" | tr -d ' ')" 26 "manifest after reinstall"
+assert_eq "$(wc -l < "$T/cds-skills/manifest.txt" | tr -d ' ')" 20 "manifest after reinstall"
 assert_eq "$(find "$T" -maxdepth 1 -name 'CLAUDE.md.cds-backup-*' | wc -l | tr -d ' ')" 2 "backups after reinstall"
 
 # ---------- uninstall ----------
@@ -155,11 +155,11 @@ fi
 new_home
 ALT="$SCRATCH/alt-config"
 CLAUDE_CONFIG_DIR="$ALT" bash "$ROOT/install.sh" >/dev/null 2>&1 || fail "install with CLAUDE_CONFIG_DIR"
-assert_file "$ALT/agents/cds-worker.md"
+assert_file "$ALT/agents/cds-builder.md"
 assert_file "$ALT/cds-skills/manifest.txt"
 assert_absent "$H/.claude/agents"
 CLAUDE_CONFIG_DIR="$ALT" bash "$ALT/cds-skills/uninstall.sh" >/dev/null 2>&1 || fail "uninstall with CLAUDE_CONFIG_DIR"
-assert_absent "$ALT/agents/cds-worker.md"
+assert_absent "$ALT/agents/cds-builder.md"
 
 # ---------- symlinked CLAUDE.md and settings.json (dotfile managers) ----------
 new_home
@@ -199,7 +199,7 @@ done
 # ---------- piped install with a space in HOME ----------
 H="$(mktemp -d "$SCRATCH/home dir.XXXXXX")"; T="$H/.claude"; mkdir -p "$T"; export HOME="$H"
 cat "$ROOT/install.sh" | bash >/dev/null 2>&1 || fail "piped install"
-assert_eq "$(find "$T/agents" -maxdepth 1 -name 'cds-*.md' | wc -l | tr -d ' ')" 9 "piped agents"
+assert_eq "$(find "$T/agents" -maxdepth 1 -name 'cds-*.md' | wc -l | tr -d ' ')" 4 "piped agents"
 
 # ---------- tampered manifest deletes nothing outside the allowlist ----------
 new_home

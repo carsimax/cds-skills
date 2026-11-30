@@ -1,8 +1,6 @@
-# cds-skills: una configuración ODD ligera para Claude Code
+# cds-skills: una configuración ligera para Claude Code
 
-> Extraído de [odd-claude](https://github.com/carsimax/odd-plugin).
-
-`cds` (Claude Development System) es un paquete pequeño y fijo de skills, agentes, reglas y un output style que da a tu equipo el flujo de trabajo Organic Driven Development sin ninguna personalización. Es un port de odd-claude: todo son instrucciones en texto plano y nada de lo que se instala ejecuta código (sin hooks, sin servidores MCP, sin scripts).
+`cds` (Claude Development System) es un paquete pequeño y fijo de skills, agentes, reglas y un output style que da a tu equipo el flujo CDS sin ninguna personalización: acotar, explorar, decidir, dimensionar, registrar, construir y cerrar, delegando el trabajo en agentes acotados y comprobando cada resultado. Todo son instrucciones en texto plano y nada de lo que se instala ejecuta código.
 
 ## Ruta rápida
 
@@ -52,9 +50,9 @@ El destino es `~/.claude`, o `$CLAUDE_CONFIG_DIR` cuando está definida.
 
 | Path | Contenido |
 |------|-----------|
-| `skills/cds*` | 13 skills |
-| `agents/cds-*.md` | 9 agentes |
-| `rules/cds-*.md` | 3 reglas (delegation, verification, tracking) |
+| `skills/cds*` | 12 skills |
+| `agents/cds-*.md` | 4 agentes |
+| `rules/cds-*.md` | 3 reglas (delegation, checks, tasks) |
 | `output-styles/cds.md` | el output style `cds` |
 | `CLAUDE.md` | las instrucciones de cds entre `<!-- cds:start -->` y `<!-- cds:end -->`; tu contenido fuera de los marcadores se conserva |
 | `CLAUDE.md.cds-backup-<timestamp>` | copia de seguridad hecha antes de cada cambio a `CLAUDE.md` |
@@ -75,23 +73,24 @@ Elimina solo los archivos listados en el manifest, el bloque de marcadores en `C
 
 ## Modelos
 
-Línea económica fija, sin sobrescrituras. Haiku no lleva ajuste de `effort`.
+Cada agente usa el modelo que su trabajo necesita, sin sobrescrituras.
 
 | Agent | Model | Effort |
 |-------|-------|--------|
-| cds-explore | haiku | none |
-| cds-worker | sonnet | medium |
-| cds-verify | sonnet | medium |
-| cds-jd-fix | sonnet | medium |
-| cds-jd-judge | sonnet | medium |
-| cds-review-risk, cds-review-resilience, cds-review-readability, cds-review-reliability | haiku | none |
+| cds-explorer | haiku | medium |
+| cds-builder | sonnet | medium |
+| cds-checker | opus | medium |
+| cds-reviewer | sonnet | medium |
 
 Se pide a los agentes nativos (Explore, Plan, general-purpose) que se ejecuten con `model: sonnet`.
 
 ## Skills
 
-`cds` (el flujo de trabajo), `cds-systematic-debugging`, `cds-receiving-review`, `cds-branch-pr`, `cds-chained-pr`, `cds-work-unit-commits`, `cds-comment-writer`, `cds-issue-creation`, `cds-cognitive-doc-design`, `cds-ui-design`, `cds-tui-design`, `cds-4r-review`, `cds-judgment-day`.
+`cds` (el flujo de trabajo), `cds-review`, `cds-debugging`, `cds-review-feedback`, `cds-pr`, `cds-pr-chain`, `cds-commits`, `cds-comments`, `cds-issues`, `cds-docs`, `cds-ui`, `cds-tui`.
 
-## No incluido, a propósito
+## Qué no incluye
 
-En comparación con odd-claude, cds no tiene hooks, ni servidores MCP (review, Engram, codegraph), ni scripts de flujo de trabajo, ni CLI de instalación, ni perfiles ni interruptor de Coordinator mode, ni registro de skills, ni skills de setup, doctor, status, stats, retro o scratch. La delegación queda fija en el modo orgánico.
+- Hooks.
+- Servidores MCP.
+- Scripts en tiempo de ejecución.
+- Delegación configurable: es fija.

@@ -66,19 +66,19 @@ Write-Text (Join-Path $T 'settings.json') "{`"theme`":`"dark`"}`n"
 
 $r = Run-Install
 if ($r.Code -ne 0) { Fail "install failed: $($r.Out)" }
-Assert-Eq @(Get-ChildItem -LiteralPath (Join-Path $T 'skills') -Directory -Filter 'cds*').Count 13 'skill dirs'
+Assert-Eq @(Get-ChildItem -LiteralPath (Join-Path $T 'skills') -Directory -Filter 'cds*').Count 12 'skill dirs'
 foreach ($s in Get-ChildItem -LiteralPath (Join-Path $Payload 'skills') -Directory) {
   Assert-File (Join-Path $T "skills\$($s.Name)\SKILL.md")
 }
 Assert-Absent (Join-Path $T 'skills\cds\leftover.txt')
-Assert-Eq (Count-Glob (Join-Path $T 'agents') 'cds-*.md') 9 'agents'
+Assert-Eq (Count-Glob (Join-Path $T 'agents') 'cds-*.md') 4 'agents'
 Assert-Eq (Count-Glob (Join-Path $T 'rules') 'cds-*.md') 3 'rules'
 Assert-File (Join-Path $T 'output-styles\cds.md')
 Assert-File (Join-Path $T 'cds-skills\uninstall.ps1')
 Assert-File (Join-Path $T 'cds-skills\manifest.txt')
 $manifest = @((Read-Text (Join-Path $T 'cds-skills\manifest.txt')) -split "`n" | Where-Object { $_ -ne '' })
-Assert-Eq $manifest.Count 26 'manifest entries'
-foreach ($e in 'skills/cds-branch-pr', 'agents/cds-worker.md', 'rules/cds-tracking.md', 'output-styles/cds.md') {
+Assert-Eq $manifest.Count 20 'manifest entries'
+foreach ($e in 'skills/cds-pr', 'agents/cds-builder.md', 'rules/cds-tasks.md', 'output-styles/cds.md') {
   if ($manifest -cnotcontains $e) { Fail "manifest lacks $e" }
 }
 Assert-File (Join-Path $T 'agents\mine.md')
@@ -122,7 +122,7 @@ Assert-Absent (Join-Path $T 'agents\cds-old.md')
 Assert-File (Join-Path $T 'agents\mine.md')
 Assert-File (Join-Path $T 'agents\other-user.md')
 Assert-File (Join-Path $H 'escape.txt')
-Assert-Eq @((Read-Text $mf) -split "`n" | Where-Object { $_ -ne '' }).Count 26 'manifest after reinstall'
+Assert-Eq @((Read-Text $mf) -split "`n" | Where-Object { $_ -ne '' }).Count 20 'manifest after reinstall'
 Assert-Eq (Count-Glob $T 'CLAUDE.md.cds-backup-*') 2 'backups after reinstall'
 
 # ---------- uninstall ----------
@@ -184,17 +184,17 @@ New-Home
 $alt = Join-Path $Scratch 'alt-config'
 $env:CLAUDE_CONFIG_DIR = $alt
 $r = Run-Install; if ($r.Code -ne 0) { Fail "install with CLAUDE_CONFIG_DIR: $($r.Out)" }
-Assert-File (Join-Path $alt 'agents\cds-worker.md')
+Assert-File (Join-Path $alt 'agents\cds-builder.md')
 Assert-File (Join-Path $alt 'cds-skills\manifest.txt')
 Assert-Absent (Join-Path $T 'agents')
 $r = Run-Uninstall $alt; if ($r.Code -ne 0) { Fail "uninstall with CLAUDE_CONFIG_DIR: $($r.Out)" }
-Assert-Absent (Join-Path $alt 'agents\cds-worker.md')
+Assert-Absent (Join-Path $alt 'agents\cds-builder.md')
 
 # ---------- default target is $HOME\.claude when CLAUDE_CONFIG_DIR is unset ----------
 New-Home
 Remove-Item Env:CLAUDE_CONFIG_DIR
 $r = Run-Install; if ($r.Code -ne 0) { Fail "install with default target: $($r.Out)" }
-Assert-File (Join-Path $T 'agents\cds-worker.md')
+Assert-File (Join-Path $T 'agents\cds-builder.md')
 
 # ---------- CRLF and plain CLAUDE.md round trip, byte-exact ----------
 foreach ($variant in 'crlf', 'plain') {
@@ -264,7 +264,7 @@ if (-not $linked) {
 New-Home
 $out = & $PsExe -NoProfile -Command "Get-Content -Raw '$Install' | Invoke-Expression; 'SESSION_ALIVE'" *>&1 | Out-String
 if (-not $out.Contains('SESSION_ALIVE')) { Fail "piped install ended the session: $out" }
-Assert-File (Join-Path $T 'agents\cds-worker.md')
+Assert-File (Join-Path $T 'agents\cds-builder.md')
 
 # ---------- non-UTF-8 bytes in CLAUDE.md survive install and uninstall ----------
 New-Home
