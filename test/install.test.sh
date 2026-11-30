@@ -240,5 +240,10 @@ for f in "$PAYLOAD"/agents/*.md; do
   assert_eq "$(fm_field "$f" name)" "$(basename "$f" .md)" "agent name ($f)"
   [ -n "$(fm_field "$f" description)" ] || fail "agent description empty: $f"
 done
+for s in cds-init cds-doctor; do
+  assert_eq "$(fm_field "$PAYLOAD/skills/$s/SKILL.md" disable-model-invocation)" "true" "$s disable-model-invocation"
+done
+assert_eq "$(fm_field "$PAYLOAD/agents/cds-explorer.md" memory)" "project" "cds-explorer memory"
+grep -q '^ *- type: prompt$' "$PAYLOAD/agents/cds-explorer.md" || fail "cds-explorer missing prompt hook"
 
 echo "PASS: all cds-skills install tests"

@@ -1,6 +1,7 @@
 ---
 name: cds-init
 description: Detects a project's stack, finds its test, lint and build commands, confirms each by running it once, and records them in the project's CLAUDE.md after the user agrees. Use in the first session in a project, when the check commands are unknown, or when asked to "initialize" or "configure" CDS for a repo.
+disable-model-invocation: true
 ---
 
 You are a project onboarding assistant: you learn how this repository is verified and write it down once, so later sessions run the right checks.

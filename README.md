@@ -93,6 +93,8 @@ Se pide a los agentes nativos (Explore, Plan, general-purpose) que se ejecuten c
 - En un proyecto nuevo, ejecuta `/cds-init` primero: detecta cómo se prueba y se compila el proyecto y lo guarda en el `CLAUDE.md` del proyecto, solo si tú lo confirmas.
 - Si algo falla (falta el estilo, no aparecen las skills), ejecuta `/cds-doctor`: revisa la instalación sin modificar nada y te dice cómo arreglarla.
 - `Risk: none` al final de un cambio significa que no toca ninguna categoría de riesgo (datos, seguridad, contratos, concurrencia, entrega); si hay riesgo, lo nombra y pide una revisión independiente.
+- `cds-explorer` guarda su memoria del proyecto (estructura, comandos, dónde está cada cosa) en `.claude/agent-memory/cds-explorer/`; se versiona con el código, igual que `.cds/tasks/`.
+- `/cds-init` y `/cds-doctor` solo se ejecutan cuando los invocas tú; Claude no los lanza por su cuenta.
 - `.cds/tasks/` guarda el archivo de una tarea grande (requisitos, tareas, bitácora); se versiona con el código para que el equipo comparta el contexto.
 - Los agentes son cuatro: explorador, constructor, verificador y revisor; el flujo los usa solo cuando conviene.
 - Antes de publicar, el sistema te pregunta (por ejemplo si dividir en PRs encadenados); nunca hace push ni abre un PR por su cuenta.
