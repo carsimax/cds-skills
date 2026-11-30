@@ -66,8 +66,11 @@ Work directly when the task is small, sequential, or confined to one place; dele
 |---|---|---|
 | `cds:explorer` | haiku | read-only mapping of code and the web, several at once |
 | `cds:builder` | sonnet | bounded implementation, also applies review fixes |
+| `cds:builder-isolated` | sonnet | same contract as builder in its own git worktree, for parallel writers whose surfaces could collide; the parent integrates its worktree branch |
 | `cds:checker` | opus | independent verification of high-risk changes |
 | `cds:reviewer` | sonnet | one read-only review lens per launch |
+
+`cds:orchestrator` is a main-session agent without edit tools (`claude --agent cds:orchestrator`); `/cds:coordinator` gives the same effect for one session.
 
 Built-in agents (Explore, Plan, general-purpose) take `model: "sonnet"`.
 </delegation>
@@ -134,6 +137,9 @@ Failing tests unrelated to the change are reported as evidence, not hidden. Afte
 - `cds:ui`: designing or building web interfaces
 - `cds:tui`: designing terminal interfaces
 - `cds:init`: first session in a project or unknown checks; detects the stack and records test, lint and build commands in the project's CLAUDE.md
+- `cds:dual-review`: two blind reviewers on the same diff, merged, one fix round
+- `cds:guide`: step-by-step tour of CDS
+- `cds:coordinator`: this session delegates every edit to `cds:builder`
 - `cds:doctor`: read-only diagnosis of the CDS install when something fails
 </skills>
 

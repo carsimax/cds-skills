@@ -9,9 +9,11 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 assert_eq() { [ "$1" = "$2" ] || fail "$3: expected [$2] got [$1]"; }
 fm_field() { awk -v k="$2" 'NR==1&&$0!="---"{exit} NR>1&&$0=="---"{exit} index($0,k": ")==1{print substr($0,length(k)+3); exit}' "$1"; }
 
+fm_block() { awk 'NR==1&&$0!="---"{exit} NR>1&&$0=="---"{exit} {print}' "$1"; }
+
 # ---------- expected sets ----------
-SKILLS="comments commits debugging docs doctor gate init issues pr pr-chain review review-feedback tasks tui ui"
-AGENTS="builder checker explorer reviewer"
+SKILLS="comments commits coordinator debugging docs doctor dual-review gate guide init issues pr pr-chain review review-feedback tasks tui ui"
+AGENTS="builder builder-isolated checker explorer orchestrator reviewer"
 assert_eq "$(find "$P/skills" -mindepth 1 -maxdepth 1 -type d -exec basename {} \; | sort | tr '\n' ' ')" "$(echo $SKILLS | tr ' ' '\n' | sort | tr '\n' ' ')" "skill dirs"
 assert_eq "$(find "$P/agents" -maxdepth 1 -name '*.md' -exec basename {} .md \; | sort | tr '\n' ' ')" "$(echo $AGENTS | tr ' ' '\n' | sort | tr '\n' ' ')" "agent files"
 
@@ -43,10 +45,18 @@ for s in init doctor; do
 done
 assert_eq "$(fm_field "$P/skills/doctor/SKILL.md" allowed-tools)" "Read Grep Glob" "doctor allowed-tools"
 assert_eq "$(fm_field "$P/agents/explorer.md" memory)" project "explorer memory"
+assert_eq "$(fm_field "$P/skills/coordinator/SKILL.md" disable-model-invocation)" true "coordinator disable-model-invocation"
+fm_block "$P/skills/coordinator/SKILL.md" | grep -qE '^hooks:' || fail "coordinator lacks hooks block"
+fm_block "$P/skills/coordinator/SKILL.md" | grep -qE 'type: *"?prompt' || fail "coordinator hook is not type prompt"
+orch_tools=",$(fm_field "$P/agents/orchestrator.md" tools | tr -d ' '),"
+case "$orch_tools" in *,Edit,*|*,Write,*) fail "orchestrator tools include Edit or Write";; esac
+[ -n "$(fm_field "$P/agents/orchestrator.md" tools)" ] || fail "orchestrator tools empty"
+assert_eq "$(fm_field "$P/agents/builder-isolated.md" isolation)" worktree "builder-isolated isolation"
+assert_eq "$(fm_field "$P/agents/explorer.md" background)" true "explorer background"
+[ "$(find "$P/evals" -mindepth 1 -maxdepth 1 -type d ! -name results | wc -l)" -ge 6 ] || fail "evals has fewer than 6 case dirs"
 ! grep -rq '^argument-hint' "$P/skills" || fail "argument-hint found in a skill"
 
 # ---------- tasks skill, output style, removed pieces ----------
-fm_block() { awk 'NR==1&&$0!="---"{exit} NR>1&&$0=="---"{exit} {print}' "$1"; }
 fm_block "$P/skills/tasks/SKILL.md" | grep -qF '.cds/**' || fail "tasks skill lacks paths: .cds/**"
 for k in force-for-plugin keep-coding-instructions; do
   assert_eq "$(fm_field "$P/output-styles/cds.md" "$k")" true "output style $k"
@@ -70,8 +80,11 @@ need(len(h.get("Stop", [])) == 1, "Stop entry")
 ifs = sorted(x.get("if") for e in h.get("PreToolUse", []) for x in e["hooks"])
 need(ifs == ["Bash(gh pr create *)", "Bash(git push *)"], "PreToolUse if rules: %s" % ifs)
 need(all(e.get("matcher") == "Bash" for e in h["PreToolUse"]), "PreToolUse matcher Bash")
-hs = [x for evs in h.values() for e in evs for x in e["hooks"]]
-need(hs and all(x.get("type") == "prompt" and x.get("model") == "haiku" and x.get("prompt") for x in hs), "every handler must be prompt/haiku")
+need(len(h.get("TaskCompleted", [])) >= 1, "TaskCompleted entry")
+pts = [x for e in h["PreToolUse"] for x in e["hooks"]]
+need(len(pts) == 2 and all(x.get("type") == "agent" and x.get("prompt") for x in pts), "publish gates must be agent handlers")
+hs = [x for k, evs in h.items() if k != "PreToolUse" for e in evs for x in e["hooks"]]
+need(hs and all(x.get("type") == "prompt" and x.get("model") == "haiku" and x.get("prompt") for x in hs), "other handlers must be prompt/haiku")
 PY
 
 # ---------- README and doctor ----------

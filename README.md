@@ -31,12 +31,20 @@ Todo lleva el prefijo del plugin: las skills se invocan como `/cds:init` y los a
 | `cds:builder` | sonnet | medium |
 | `cds:checker` | opus | medium |
 | `cds:reviewer` | sonnet | medium |
+| `cds:builder-isolated` | sonnet | medium |
+| `cds:orchestrator` | sonnet | medium |
+
+`cds:builder-isolated` trabaja en un worktree de git temporal (para escritores en paralelo cuyas superficies podrían chocar); el agente principal integra su rama. `cds:explorer` se ejecuta en segundo plano.
+
+`cds:orchestrator` es un agente para la sesión principal sin Edit, Write ni NotebookEdit: delega todos los cambios en `cds:builder`. Actívalo con `claude --agent cds:orchestrator` o con `"agent": "cds:orchestrator"` en tu propio `settings.json`. El plugin no lo activa por su cuenta.
 
 Se pide a los agentes nativos (Explore, Plan, general-purpose) que se ejecuten con `model: sonnet`.
 
-## Skills (15)
+## Skills (18)
 
-`cds:gate` (verificación antes de dar algo por terminado), `cds:tasks` (archivo de tareas), `cds:review`, `cds:debugging`, `cds:review-feedback`, `cds:pr`, `cds:pr-chain`, `cds:commits`, `cds:comments`, `cds:issues`, `cds:docs`, `cds:ui`, `cds:tui`, `cds:init`, `cds:doctor`.
+`cds:gate` (verificación antes de dar algo por terminado), `cds:tasks` (archivo de tareas), `cds:review`, `cds:debugging`, `cds:review-feedback`, `cds:pr`, `cds:pr-chain`, `cds:commits`, `cds:comments`, `cds:issues`, `cds:docs`, `cds:ui`, `cds:tui`, `cds:init`, `cds:doctor`, `cds:dual-review` (dos revisores a ciegas sobre el mismo diff, con una ronda de correcciones), `cds:guide` (recorrido paso a paso de CDS) y `cds:coordinator`.
+
+`/cds:dual-review`, `/cds:guide` y `/cds:coordinator` solo se ejecutan cuando los invocas tú. `/cds:coordinator` activa el modo coordinador durante la sesión: un hook bloquea Edit, Write y NotebookEdit en el hilo principal (los subagentes pueden editar), así que los cambios van a `cds:builder`. Para salir, inicia una sesión nueva. Debes invocarlo directamente como `/cds:coordinator`; solo así se registra el hook.
 
 ## Primer uso
 
@@ -52,7 +60,7 @@ Se pide a los agentes nativos (Explore, Plan, general-purpose) que se ejecuten c
 
 ## Hooks
 
-El plugin trae 6 hooks de tipo `prompt`, evaluados por un modelo y no por scripts. Cada llamada usa Haiku, así que cada hook suma una pequeña llamada.
+El plugin trae 7 hooks: 5 de tipo `prompt` (Haiku) y 2 de tipo `agent`. Cada llamada suma coste.
 
 | Hook | Cuándo | Qué hace |
 |------|--------|----------|
@@ -60,10 +68,13 @@ El plugin trae 6 hooks de tipo `prompt`, evaluados por un modelo y no por script
 | `SubagentStop` de `cds:checker` | al terminar | exige veredictos `met`/`unmet`/`unverified` con evidencia |
 | `SubagentStop` de `cds:reviewer` | al terminar | exige el JSON con `lens`, `rows` y `summary` |
 | `Stop` (sesión principal) | en cada turno principal | si el mensaje da el trabajo por hecho sin evidencia observada o sin línea `Risk:`, lo devuelve |
-| `PreToolUse` `git push` | antes de cada push | bloquea force push, push directo a main/master y `--no-verify` |
-| `PreToolUse` `gh pr create` | antes de crear un PR | bloquea `--fill` sin `--draft` |
+| `TaskCompleted` | al marcar una tarea como completada | la rechaza si la entrada no menciona evidencia observada (salida de comandos, resultado de tests, relectura) |
+| `PreToolUse` `git push` (agente) | antes de cada push | lee el transcript; bloquea force push, push directo a main/master, `--no-verify` y pushes sin checks con salida observada |
+| `PreToolUse` `gh pr create` (agente) | antes de crear un PR | lee el transcript; bloquea `--fill` sin `--draft` y PRs sin checks con salida observada |
 
-El hook `Stop` corre en todos los turnos de la sesión principal, por lo que es el de mayor coste. Límite: la puerta de publicación solo ve el comando, no el historial; no puede saber si se ejecutaron los checks.
+El hook `Stop` corre en todos los turnos de la sesión principal, por lo que es el de mayor coste. Los hooks de tipo `agent` son experimentales (leen el transcript con Read, Grep y Glob) y pueden cambiar en futuras versiones de Claude Code.
+
+`TaskCompleted` aún no está verificado en vivo: `claude -p` no tiene herramientas de tareas, así que no se pudo observar su disparo.
 
 ## Probar los hooks en aislado
 
@@ -75,9 +86,19 @@ Para probarlos sin tocar tus proyectos:
 
 Llama a Claude 4 veces y solo escribe en `/tmp/hook-lab`. `test/plugin.test.sh` comprueba la estructura del plugin y ejecuta `claude plugin validate`.
 
+## Evaluaciones
+
+`plugins/cds/evals/` trae casos para `claude plugin eval`. Para generar andamiaje y ejecutar:
+
+```
+claude plugin eval plugins/cds --scaffold --allow-tools Write Edit --runs 1 --ablation none
+```
+
+Cada ejecución llama a Claude y tiene coste: empieza con `--runs 1`. Detalles en `plugins/cds/evals/README.md`.
+
 ## Qué no incluye
 
-- Scripts: los únicos hooks son de tipo `prompt`.
+- Scripts: los hooks son de tipo `prompt` o `agent`.
 - Servidores MCP.
 - Ediciones a tu `CLAUDE.md` global o de proyecto (solo `/cds:init` escribe en el del proyecto, con tu confirmación).
 - Delegación configurable: es fija.
