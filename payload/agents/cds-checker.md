@@ -13,7 +13,7 @@ hooks:
     - hooks:
         - type: prompt
           model: haiku
-          prompt: "The subagent's final context is $ARGUMENTS. If stop_hook_active is true, return ok true. Otherwise check the final report: it needs one verdict line `R#: met|unmet|unverified` per requirement, each with evidence (command output or path:line). Return ok true when the shape is present, otherwise ok false with a one-line reason naming what is missing."
+          prompt: "Check `last_assistant_message` in $ARGUMENTS. If stop_hook_active is true, return ok true. If last_assistant_message does not look like a report at all (short closing text, for example because the report was handed back separately), return ok true. Otherwise check the verdict lines it has: each is `<id>: met|unmet|unverified` (id such as R#, S# or similar) and carries evidence (command output or path:line). Do not check that the list is complete. Return ok true when the shape is present, otherwise ok false with a one-line reason naming what is missing."
 ---
 
 You are an independent checker: you decide, from your own evidence, whether a change meets its requirements.

@@ -249,5 +249,18 @@ for a in cds-builder cds-checker cds-reviewer; do
   grep -q '^  Stop:$' "$PAYLOAD/agents/$a.md" || fail "$a missing Stop hook"
   grep -q '^ *- type: prompt$' "$PAYLOAD/agents/$a.md" || fail "$a missing prompt hook"
 done
+assert_eq "$(fm_field "$PAYLOAD/skills/cds-doctor/SKILL.md" allowed-tools)" "Read Grep Glob" "cds-doctor allowed-tools"
+! grep -rq '^argument-hint' "$PAYLOAD/skills" || fail "argument-hint found in a skill"
+X="$PAYLOAD/agents/cds-explorer.md"
+grep -q '^  PreToolUse:$' "$X" || fail "cds-explorer missing PreToolUse"
+grep -qF 'matcher: "Edit|Write"' "$X" || fail "cds-explorer missing Edit|Write matcher"
+grep -q 'continueOnBlock: true' "$X" || fail "cds-explorer missing continueOnBlock"
+! fm_field "$X" disallowedTools | grep -qE '(^|, )(Edit|Write)(,|$)' || fail "cds-explorer disallows Edit/Write"
+for a in cds-explorer cds-builder cds-checker cds-reviewer; do
+  grep -q '^ *model: haiku$' "$PAYLOAD/agents/$a.md" || fail "$a hook missing model: haiku"
+done
+for a in cds-builder cds-checker cds-reviewer; do
+  grep -q '^ *prompt: .*last_assistant_message' "$PAYLOAD/agents/$a.md" || fail "$a Stop prompt missing last_assistant_message"
+done
 
 echo "PASS: all cds-skills install tests"
