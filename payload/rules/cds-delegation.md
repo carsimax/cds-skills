@@ -1,41 +1,31 @@
-# cds delegation: launching agents
+# Briefing agents
 
-Applies to the main session only. Triggers are in CLAUDE.md; this rule covers how to launch and hand off. Nothing here lets an agent orchestrate or spawn agents.
+Applies to the main session whenever it launches or continues an agent. An agent starts with no context, so the brief is everything it knows.
 
-## Launching
+<brief>
+Every brief states:
+- objective: what to find or change, and why it matters
+- output format: the shape of the reply, kept short (paths with line numbers, commands with observed results)
+- tools and boundaries: what it may touch, what it must leave alone
+- context by reference: file paths, the task file and requirement numbers, not pasted contents; verbatim quotes for user strings, errors and commands
+- a note that codegraph tools, when available, come first for structural questions
 
-- Check the agent can do the task before launching (never give a read-only explorer shell work).
-- `cds-*` agents have fixed models: do not pass `model`. For native agents (Explore, Plan, general-purpose) pass `model: "sonnet"`.
-- If a `cds-*` agent is unavailable, use a general-purpose agent with `model: "sonnet"` and the same bounded instructions, and say so.
-- Pass paths, the spec reference and what to change, never file contents. Subagent prompts are in English; keep user quotes, error messages and filenames verbatim.
-- Continue a finished agent with `SendMessage` instead of relaunching equivalent work. Use the foreground when you need the result next; use `run_in_background: true` otherwise, then wait for its completion without polling.
-- An agent cannot ask the human. If it needs a decision it returns a blocking question (`status: interaction_required`); relay it with `AskUserQuestion`, preserving every option, then send the answer back to the same agent.
+Writers also get two sections:
+- `## Allowed edit surfaces`: exact repository-relative paths, one per line, derived from what the change must touch; no repository root, no absolute paths
+- `## Checks`: the exact commands to run, in the foreground, reported as `<command>: <observed result>`
 
-## Writers (`cds-worker`)
+Name existing helpers the writer must reuse for shared state, and the invariants they keep.
+</brief>
 
-Every writer prompt needs:
+<launching>
+- Independent units launch together in one message so they run in parallel; dependent units wait.
+- Give each writer its own disjoint surface; a shared file has one owner.
+- Continue a finished agent with SendMessage instead of starting an equivalent one; fixes within its scope go to the same writer.
+- Run an agent in the background when the result is not needed for the next step, then work on something else or end the turn until it reports.
+- Agents never launch other agents and never run git writes; commits, pushes and merges stay with the main session.
+</launching>
 
-- `## Allowed edit surfaces`: exact repository-relative paths or narrow globs, one per line, never `.` or the repository root; list pre-existing untracked files it may write. The writer never widens it: it reports candidate paths with reasons and waits for your replacement (a replacement lists every still-needed path, not a union).
-- The task, acceptance criteria, `Spec: odd/tasks/<feature>.md, T#, S#` (writers read the document until `## Log` and report which `S#` they covered), the test runner and exact verification commands under `## Verification`, and relevant prior context.
-- The helpers it must reuse for shared state and the invariants they keep (ordering, uniqueness, validation), because parallel writers cannot see each other.
-- The test-first instruction: RED, GREEN, PRESERVE.
-- Reminder: the writer never stages, commits or pushes; you own git.
-
-Rules for writers:
-
-- One writer per unit of behavior (code, tests and docs together). Independent units with disjoint surfaces launch together in one message; units that need the same file run one at a time.
-- Writers run no repository-wide formatters, generators or installs. Capture `git status` before launching and check each writer's diff against its surface.
-- After parallel writers finish, run the full suite once as a seam check.
-- Fixes within the writer's limits continue the same writer.
-
-## Exploration
-
-Launch several `cds-explore` agents at once on distinct fronts (callers, implementation, tests, docs), each with a narrow question and a handoff of about 2k tokens with `path:line` evidence. Merge, then one spot check. Explorers are read-only.
-
-## Output budget
-
-Keep your own command output bounded (counts, `--stat`, tail). Delegate long suites and builds of a large task and ask for concise observed results.
-
-## Review
-
-`/cds-4r-review` and `/cds-judgment-day` are advisory and human-requested. They never replace functional checks and never authorize delivery.
+<questions>
+Agents cannot ask the user. When one returns a blocking question, relay it with AskUserQuestion keeping every option and description intact, then send the answer back to the same agent. If the tool is unavailable, present the full question as text and wait.
+When an agent asks to widen its edit surface, check ownership and overlap, then reply with the complete replacement list, or ask the user if the request is new scope.
+</questions>

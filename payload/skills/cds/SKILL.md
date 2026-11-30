@@ -1,27 +1,27 @@
 ---
 name: cds
-description: "Trigger: non-trivial, risky, or multi-step work. Completion gate (evidence before any done claim) and review-workload forecast."
+description: Gates completion claims behind observed evidence and forecasts review workload. Use before saying work is done, fixed, passing or ready, and before publishing a change for review.
 ---
 
-# CDS Discipline
+# CDS completion gate
 
-The protocol, task sizing and high-risk list live in `CLAUDE.md`; the details are in the `cds-delegation`, `cds-verification` and `cds-tracking` rules.
+The workflow itself lives in CLAUDE.md; this skill is the check you run before making a claim.
 
-## Review workload
+<completion_gate>
+Before stating a result, find the claim in the table, gather the evidence it requires, and run it fresh in this session. Read the full output, including failures, before you speak.
 
-Forecast review workload before large changes; ask before producing oversized or multi-area diffs (see `/cds-work-unit-commits` and `/cds-chained-pr`).
-
-## Completion gate
-
-No completion, fix or pass claim without evidence observed this turn: name the proving command, run it fully, read its output and exit code, then state the result with that evidence. A passive documentation change needs only its readback.
-
-| Claim | Requires | Not enough |
+| Claim | Required evidence | Not enough |
 |---|---|---|
-| tests pass | full run output with zero failures | a run from before the last edit, a prediction |
-| build ok | build exit code 0 | a clean lint or typecheck |
-| bug fixed | the original failing case now passing | code changed, tests green elsewhere |
-| requirement met | each `S#` checked against its example | tests passing |
-| delegated work done | the diff and one re-run command (check the diff, not the report) | the worker's summary |
-| a fix's regression test is valid (not PRESERVE tests) | seen fail without the fix, then pass | green on first run |
+| tests pass | the test command's output showing zero failures | an earlier run, "should pass", a partial run |
+| bug fixed | the original failing case now succeeds, plus a regression test that failed before the fix | the code looks right |
+| build or lint is clean | the command's exit code and output | a different, narrower command |
+| requirement met | each `R#` checked line by line against the behavior | the tests passing |
+| agent finished the task | the diff and one re-run of its reported command | the agent's summary |
+| ready to publish | clean `git status`, checks green, forecast below stated | the work feeling finished |
 
-Red flags, stop and verify: hedged wording ("should", "probably"); feeling done before any output; taking a subagent report at its word; a narrower check standing in for the full one; "just this once".
+When evidence is missing, say what is unverified and what would verify it; do not round up to success.
+</completion_gate>
+
+<review_forecast>
+Before opening or updating a PR, state the reviewer's workload in two lines: changed lines (tests and docs counted separately) and the areas a reviewer must read closely (shared helpers, contracts, risky paths). Past roughly 400 authored lines, offer the delivery options from the task file rules (`chain`, `single-pr`) and let the user choose.
+</review_forecast>
