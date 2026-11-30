@@ -56,6 +56,24 @@ assert_eq "$(fm_field "$P/output-styles/cds.md" name)" cds "output style name"
 [ ! -e "$P/rules" ] || fail "plugins/cds/rules must not exist"
 ! grep -q 'hooks:' "$P"/agents/*.md || fail "agent frontmatter still has hooks"
 
+# ---------- hooks.json ----------
+H="$P/hooks/hooks.json"
+[ -f "$H" ] || fail "missing hooks.json"
+python3 -m json.tool "$H" >/dev/null || fail "hooks.json is not valid JSON"
+python3 - "$H" <<'PY' || fail "hooks.json shape"
+import json, sys
+h = json.load(open(sys.argv[1]))["hooks"]
+def need(c, m):
+    if not c: sys.exit(m)
+need({e["matcher"] for e in h.get("SubagentStop", [])} == {"^cds:builder$", "^cds:checker$", "^cds:reviewer$"}, "SubagentStop matchers")
+need(len(h.get("Stop", [])) == 1, "Stop entry")
+ifs = sorted(x.get("if") for e in h.get("PreToolUse", []) for x in e["hooks"])
+need(ifs == ["Bash(gh pr create *)", "Bash(git push *)"], "PreToolUse if rules: %s" % ifs)
+need(all(e.get("matcher") == "Bash" for e in h["PreToolUse"]), "PreToolUse matcher Bash")
+hs = [x for evs in h.values() for e in evs for x in e["hooks"]]
+need(hs and all(x.get("type") == "prompt" and x.get("model") == "haiku" and x.get("prompt") for x in hs), "every handler must be prompt/haiku")
+PY
+
 # ---------- no stale names ----------
 if grep -rnE --exclude=plugin.test.sh 'cds-[a-z]|/cds-' "$P" "$ROOT/test" | grep -v 'cds-skills'; then
   fail "stale unscoped names found"
