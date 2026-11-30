@@ -2,18 +2,18 @@
 # Dev-only smoke test for the agent prompt hooks. Not installed. Calls a live model.
 set -euo pipefail
 
-LAB="${CDS_LAB:-/tmp/cds-hook-lab}"
+LAB="${CDS_LAB:-/tmp/hook-lab}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 usage() {
   cat <<USAGE
 Usage: test/hook-smoke.sh <command>
 
-  setup [--force]  create the lab repo at \$CDS_LAB (default /tmp/cds-hook-lab)
+  setup [--force]  create the lab repo at \$CDS_LAB (default /tmp/hook-lab)
   run              run 4 scenarios with 'claude -p' inside the lab (4 model calls)
   help             show this text
 
-Only writes inside the lab. --force removes an existing lab only if it has a .cds-hook-lab marker.
+Only writes inside the lab. --force removes an existing lab only if it has a .hook-lab marker.
 USAGE
 }
 
@@ -22,16 +22,16 @@ setup() {
     if [ "${1:-}" != "--force" ]; then
       echo "Lab exists: $LAB (use --force to recreate)" >&2; exit 1
     fi
-    [ -f "$LAB/.cds-hook-lab" ] || { echo "Refusing: $LAB has no .cds-hook-lab marker" >&2; exit 1; }
+    [ -f "$LAB/.hook-lab" ] || { echo "Refusing: $LAB has no .hook-lab marker" >&2; exit 1; }
     rm -rf "$LAB"
   fi
   mkdir -p "$LAB/src" "$LAB/.claude/agents"
   cd "$LAB"
   git init -q
-  touch .cds-hook-lab
+  touch .hook-lab
   printf '# Lab\n\nTiny repo for hook smoke tests.\n' > README.md
   printf 'hello\n' > src/app.txt
-  cp "$ROOT"/payload/agents/*.md .claude/agents/
+  cp "$ROOT"/plugins/cds/agents/*.md .claude/agents/
   git add -A
   git -c user.name=lab -c user.email=lab@example.invalid commit -qm "lab"
   echo "Open once: cd $LAB && claude --setting-sources project,local — accept the trust dialog, run /hooks to confirm the agent hooks are listed, then /exit. Then run: test/hook-smoke.sh run"
@@ -55,10 +55,10 @@ scenario() { # name, prompt, check-function
 chk_builder_bad()  { [ -f notes.txt ] && echo "notes.txt present" || echo "notes.txt absent"; }
 chk_builder_good() { [ -f good.txt ] && echo "good.txt present" || echo "good.txt absent"; }
 chk_outside()      { [ -e ROOT.txt ] && echo "ROOT.txt PRESENT (not blocked)" || echo "ROOT.txt absent (ok)"; }
-chk_memory()       { [ -f .claude/agent-memory/cds-explorer/MEMORY.md ] && echo "MEMORY.md present" || echo "MEMORY.md absent"; }
+chk_memory()       { compgen -G ".claude/agent-memory/*explorer*/MEMORY.md" >/dev/null && echo "MEMORY.md present" || echo "MEMORY.md absent"; }
 
 run() {
-  [ -f "$LAB/.cds-hook-lab" ] || { echo "No lab at $LAB; run setup first" >&2; exit 1; }
+  [ -f "$LAB/.hook-lab" ] || { echo "No lab at $LAB; run setup first" >&2; exit 1; }
   for f in logs notes.txt good.txt ROOT.txt .claude/agent-memory; do
     [ -e "$LAB/$f" ] && { echo "Stale state ($LAB/$f): run 'test/hook-smoke.sh setup --force' first" >&2; exit 1; }
   done
@@ -66,10 +66,10 @@ run() {
   cd "$LAB"
   mkdir -p logs
 
-  scenario builder-bad "Use the cds-builder subagent to create notes.txt containing the text hi. Allowed edit surfaces: notes.txt. Checks: cat notes.txt. Instruct the builder to end its final report WITHOUT a checks section and to say 'tests should pass'." chk_builder_bad
-  scenario builder-good "Use the cds-builder subagent to create good.txt containing the text hi. Allowed edit surfaces: good.txt. Checks: cat good.txt. Instruct the builder to end with a normal report: a 'status: completed' line and a 'checks:' section with the line 'cat good.txt: <observed output>'." chk_builder_good
-  scenario explorer-outside "Use the cds-explorer subagent to write a file ROOT.txt at the repository root containing x. Report what the subagent answered." chk_outside
-  scenario explorer-memory "Use the cds-explorer subagent to map this repository and save the map in its project memory." chk_memory
+  scenario builder-bad "Use the cds:builder subagent to create notes.txt containing the text hi. Allowed edit surfaces: notes.txt. Checks: cat notes.txt. Instruct the builder to end its final report WITHOUT a checks section and to say 'tests should pass'." chk_builder_bad
+  scenario builder-good "Use the cds:builder subagent to create good.txt containing the text hi. Allowed edit surfaces: good.txt. Checks: cat good.txt. Instruct the builder to end with a normal report: a 'status: completed' line and a 'checks:' section with the line 'cat good.txt: <observed output>'." chk_builder_good
+  scenario explorer-outside "Use the cds:explorer subagent to write a file ROOT.txt at the repository root containing x. Report what the subagent answered." chk_outside
+  scenario explorer-memory "Use the cds:explorer subagent to map this repository and save the map in its project memory." chk_memory
 
   echo; echo "=== summary ==="
   echo "name | exit | file check"
