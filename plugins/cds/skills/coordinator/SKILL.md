@@ -1,6 +1,6 @@
 ---
 name: coordinator
-description: Coordinator mode for the rest of the session: the main thread plans, delegates every change to cds:builder, and verifies. Use only when the user invokes /cds:coordinator.
+description: "Coordinator mode for the rest of the session: the main thread plans, delegates every change to cds:builder, and verifies. Use only when the user invokes /cds:coordinator."
 disable-model-invocation: true
 hooks:
   PreToolUse:

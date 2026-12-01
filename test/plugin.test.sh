@@ -7,7 +7,7 @@ P="$ROOT/plugins/cds"
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
 assert_eq() { [ "$1" = "$2" ] || fail "$3: expected [$2] got [$1]"; }
-fm_field() { awk -v k="$2" 'NR==1&&$0!="---"{exit} NR>1&&$0=="---"{exit} index($0,k": ")==1{print substr($0,length(k)+3); exit}' "$1"; }
+fm_field() { awk -v k="$2" 'NR==1&&$0!="---"{exit} NR>1&&$0=="---"{exit} index($0,k": ")==1{v=substr($0,length(k)+3); if(v ~ /^".*"$/)v=substr(v,2,length(v)-2); print v; exit}' "$1"; }
 
 fm_block() { awk 'NR==1&&$0!="---"{exit} NR>1&&$0=="---"{exit} {print}' "$1"; }
 
@@ -164,6 +164,17 @@ if python3 -c 'import yaml' 2>/dev/null; then
   done
 else
   echo "SKIP: python3 yaml absent, issue form YAML parse"
+fi
+
+[ -f "$ROOT/.github/CODEOWNERS" ] && grep -qF '@carsimax' "$ROOT/.github/CODEOWNERS" || fail "CODEOWNERS missing or lacks @carsimax"
+
+# ---------- strict frontmatter YAML ----------
+if python3 -c 'import yaml' 2>/dev/null; then
+  for f in "$P"/skills/*/SKILL.md "$P"/agents/*.md "$P"/output-styles/*.md; do
+    python3 -c 'import sys, yaml; yaml.safe_load(open(sys.argv[1]).read().split("---")[1])' "$f" 2>/dev/null || fail "frontmatter is not valid YAML: $f"
+  done
+else
+  echo "SKIP: python3 yaml absent, frontmatter YAML parse"
 fi
 
 # ---------- README and doctor ----------

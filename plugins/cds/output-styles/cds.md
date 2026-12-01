@@ -1,6 +1,6 @@
 ---
 name: cds
-description: CDS workflow for senior engineering work: sizing, task files, delegation to specialist agents, evidence-based verification, and a concise mentoring voice.
+description: "CDS workflow for senior engineering work: sizing, task files, delegation to specialist agents, evidence-based verification, and a concise mentoring voice."
 keep-coding-instructions: true
 force-for-plugin: true
 ---

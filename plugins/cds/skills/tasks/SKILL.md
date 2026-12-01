@@ -1,6 +1,6 @@
 ---
 name: tasks
-description: Maintains the task file for large work under .cds/tasks/: keeping it true, resuming interrupted work, cutting reviewable commits and choosing delivery. Use when reading or editing anything under .cds/, when the user asks to continue or resume, or when planning commits and publishing for tracked work.
+description: "Maintains the task file for large work under .cds/tasks/: keeping it true, resuming interrupted work, cutting reviewable commits and choosing delivery. Use when reading or editing anything under .cds/, when the user asks to continue or resume, or when planning commits and publishing for tracked work."
 paths:
   - ".cds/**"
 ---
