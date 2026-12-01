@@ -9,6 +9,8 @@ Gracias por querer contribuir. Este repositorio es un marketplace de Claude Code
 3. Abre un PR a `main` con la plantilla rellena.
 4. Espera a que la CI pase en verde y a la revisión.
 
+`main` está protegida: los PRs necesitan la CI en verde y la aprobación del mantenedor (@carsimax, vía CODEOWNERS), que es quien los fusiona.
+
 Si el cambio es grande o cambia el comportamiento, abre antes un issue con la plantilla de propuesta para acordar el enfoque. Para vulnerabilidades, mira [SECURITY.md](SECURITY.md).
 
 ## Probar en local
