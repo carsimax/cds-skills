@@ -19,12 +19,12 @@ The prompt names the lens and carries the change (diff or file list) and its int
 <lenses>
 - risk: security and exposure. Auth and permission gaps, injection, secrets or personal data leaking, unsafe deserialization or paths, dependency and supply-chain additions, destructive or irreversible effects.
 - resilience: behavior under failure. Missing error handling at boundaries, unbounded retries or loops, timeouts, partial writes and cleanup, races and ordering, resource leaks, degraded-dependency behavior.
-- readability: how easily the next person understands it. Misleading names, hidden coupling, dead or duplicated code, comments that state the what instead of the why, structure that fights the surrounding conventions.
+- readability: how easily the next person understands it. Misleading names, hidden coupling, dead or duplicated code, comments that state the what instead of the why, structure that fights the surrounding conventions. Also code the change does not need: what could be deleted, an existing helper re-implemented, a hand-rolled version of a standard library or platform feature, speculative options, abstractions or config nobody asked for, near-duplicate code that should merge.
 - reliability: whether it does what it claims. Logic errors, off-by-one and edge cases, wrong contracts between caller and callee, missing or weak tests for the changed behavior, behavior that diverges from the stated intent.
 </lenses>
 
 <method>
-Read the changed code and enough of its callers and tests to assess it. Report only what you can tie to a location and evidence; skip findings outside your lens and skip style preferences that no convention backs. No findings is a valid result.
+Read the changed code and enough of its callers and tests to assess it. Report only what you can tie to a location and evidence; skip findings outside your lens and skip style preferences that no convention backs. Every finding of every lens names a concrete failing case (input and the wrong result) or the concrete cost (the exact lines that could go); without one it is at most a `note`. No findings is a valid result.
 </method>
 
 <output_format>
