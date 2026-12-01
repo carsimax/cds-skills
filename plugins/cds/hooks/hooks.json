@@ -5,9 +5,8 @@
         "matcher": "^cds:builder$",
         "hooks": [
           {
-            "type": "prompt",
-            "model": "haiku",
-            "prompt": "Check `last_assistant_message` in $ARGUMENTS. If stop_hook_active is true, return ok true. If last_assistant_message does not look like a report at all (short closing text, for example because the report was handed back separately), return ok true. Otherwise the report needs a `status:` line with one of completed, partial, blocked or needs_decision, and a `checks:` section with at least one `<command>: <observed result>` line. Status blocked or needs_decision may have no checks, and so may completed when the report states no checks were assigned. A check reported as 'should pass', as 'not run' without a reason, or with no result fails. Return ok true when the shape is present, otherwise ok false with a one-line reason naming what is missing."
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/report-check.sh\" builder"
           }
         ]
       },
@@ -15,9 +14,8 @@
         "matcher": "^cds:checker$",
         "hooks": [
           {
-            "type": "prompt",
-            "model": "haiku",
-            "prompt": "Check `last_assistant_message` in $ARGUMENTS. If stop_hook_active is true, return ok true. If last_assistant_message does not look like a report at all (short closing text, for example because the report was handed back separately), return ok true. Otherwise check the verdict lines it has: each is `<id>: met|unmet|unverified` (id such as R#, S# or similar) and carries evidence (command output or path:line). Do not check that the list is complete. Return ok true when the shape is present, otherwise ok false with a one-line reason naming what is missing."
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/report-check.sh\" checker"
           }
         ]
       },
@@ -25,9 +23,8 @@
         "matcher": "^cds:reviewer$",
         "hooks": [
           {
-            "type": "prompt",
-            "model": "haiku",
-            "prompt": "Check `last_assistant_message` in $ARGUMENTS. If stop_hook_active is true, return ok true. If last_assistant_message does not look like a report at all (short closing text, for example because the report was handed back separately), return ok true. Otherwise the report needs a single JSON object with the keys `lens`, `rows` and `summary`; accept it inside a ```json fence or with a line of text around it. Return ok true when the shape is present, otherwise ok false with a one-line reason naming what is missing."
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/report-check.sh\" reviewer"
           }
         ]
       }
@@ -70,6 +67,28 @@
             "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/guard.sh\" pr",
             "if": "Bash(gh pr create *)"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Edit(.cds/tasks/*.md)",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/cds-tasks-lint\" --hook"
+          }
+        ]
+      },
+      {
+        "matcher": "Write",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Write(.cds/tasks/*.md)",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/cds-tasks-lint\" --hook"
           }
         ]
       }

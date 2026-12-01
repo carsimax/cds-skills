@@ -55,16 +55,17 @@ grep -qF '## Base commit' "$P/output-styles/cds.md" || fail "output style lacks 
 [ -f "$ROOT/LICENSE" ] && grep -qF 'MIT License' "$ROOT/LICENSE" && grep -qF 'Copyright (c) 2026 carsimax' "$ROOT/LICENSE" || fail "LICENSE missing or not MIT/carsimax"
 assert_eq "$(fm_field "$P/skills/coordinator/SKILL.md" disable-model-invocation)" true "coordinator disable-model-invocation"
 fm_block "$P/skills/coordinator/SKILL.md" | grep -qE '^hooks:' || fail "coordinator lacks hooks block"
-fm_block "$P/skills/coordinator/SKILL.md" | grep -qE 'type: *"?prompt' || fail "coordinator hook is not type prompt"
 fm_block "$P/skills/coordinator/SKILL.md" | python3 -c '
 import sys, re
 t = sys.stdin.read()
 ms = re.findall(r"matcher: *\"([^\"]*)\"", t)
-assert len(ms) == 2 and "Edit" in ms[0] and ms[1] == "Bash", ms
-assert len(re.findall(r"type: *prompt", t)) == 2, "two prompt handlers"
+assert ms == ["Edit|Write|NotebookEdit", "Bash"], ms
+assert len(re.findall(r"type: *command", t)) == 2 and "type: prompt" not in t, "two command handlers"
 assert len(re.findall(r"continueOnBlock: *true", t)) == 2, "continueOnBlock true on both"
-assert len(re.findall(r"agent_id", t)) >= 2, "both mention agent_id"
-' || fail "coordinator hooks: two handlers (Edit, Bash) with agent_id and continueOnBlock true"
+cs = re.findall(r"command: *\"(.*)\"", t)
+assert cs == [r"\"${CLAUDE_PLUGIN_ROOT}/hooks/coordinator-guard.sh\" edit", r"\"${CLAUDE_PLUGIN_ROOT}/hooks/coordinator-guard.sh\" bash"], cs
+' || fail "coordinator hooks: two command handlers (Edit|Write|NotebookEdit, Bash) into coordinator-guard.sh edit|bash with continueOnBlock true"
+[ -x "$P/hooks/coordinator-guard.sh" ] || fail "hooks/coordinator-guard.sh missing or not executable"
 orch_tools=",$(fm_field "$P/agents/orchestrator.md" tools | tr -d ' '),"
 case "$orch_tools" in *,Edit,*|*,Write,*) fail "orchestrator tools include Edit or Write";; esac
 [ -n "$(fm_field "$P/agents/orchestrator.md" tools)" ] || fail "orchestrator tools empty"
@@ -93,6 +94,12 @@ h = json.load(open(sys.argv[1]))["hooks"]
 def need(c, m):
     if not c: sys.exit(m)
 need({e["matcher"] for e in h.get("SubagentStop", [])} == {"^cds:builder$", "^cds:checker$", "^cds:reviewer$"}, "SubagentStop matchers")
+for e in h["SubagentStop"]:
+    mode = e["matcher"][5:-1]
+    need(len(e["hooks"]) == 1 and e["hooks"][0].get("type") == "command" and e["hooks"][0].get("command") == '"${CLAUDE_PLUGIN_ROOT}/hooks/report-check.sh" ' + mode, "SubagentStop %s needs one command handler into ${CLAUDE_PLUGIN_ROOT}/hooks/report-check.sh %s" % (mode, mode))
+pt = h.get("PostToolUse", [])
+need(sorted((e["matcher"], x.get("if")) for e in pt for x in e["hooks"]) == [("Edit", "Edit(.cds/tasks/*.md)"), ("Write", "Write(.cds/tasks/*.md)")], "PostToolUse tasks-lint matchers and if rules")
+need(all(x.get("type") == "command" and x.get("command") == '"${CLAUDE_PLUGIN_ROOT}/bin/cds-tasks-lint" --hook' for e in pt for x in e["hooks"]), "PostToolUse handlers run cds-tasks-lint --hook")
 need(len(h.get("Stop", [])) == 1, "Stop entry")
 sg = [e for e in h.get("PreToolUse", []) if e.get("matcher") == "Read|Grep|Bash"]
 need(len(sg) == 1 and len(sg[0]["hooks"]) == 1 and sg[0]["hooks"][0].get("type") == "command" and "if" not in sg[0]["hooks"][0] and "${CLAUDE_PLUGIN_ROOT}/hooks/secret-guard.sh" in sg[0]["hooks"][0].get("command", ""), "secret-guard needs exactly one Read|Grep|Bash entry with one command handler and no if")
@@ -108,22 +115,8 @@ for rule in ifs:
 ss = h.get("SessionStart", [])
 need(len(ss) == 1 and ss[0].get("matcher") == "compact" and all(x.get("type") == "command" and "${CLAUDE_PLUGIN_ROOT}/hooks/" in x.get("command", "") for x in ss[0]["hooks"]), "SessionStart compact command handler")
 need(not any(x.get("type") == "agent" for evs in h.values() for e in evs for x in e["hooks"]), "no handler may be type agent")
-hs = [x for k, evs in h.items() if k not in ("PreToolUse", "SessionStart") for e in evs for x in e["hooks"]]
+hs = [x for k, evs in h.items() if k in ("Stop", "TaskCompleted") for e in evs for x in e["hooks"]]
 need(hs and all(x.get("type") == "prompt" and x.get("model") == "haiku" and x.get("prompt") for x in hs), "other handlers must be prompt/haiku")
-PY
-
-# Key prompt clauses (coordinator hooks): a weakened edit must fail here.
-python3 - "$H" "$P/skills/coordinator/SKILL.md" <<'PY' || fail "key prompt clauses"
-import json, re, sys
-h = json.load(open(sys.argv[1]))["hooks"]["PreToolUse"]
-def has(p, ks, what):
-    miss = [k for k in ks if k not in p]
-    if miss: sys.exit("%s prompt lacks %s" % (what, miss))
-t = open(sys.argv[2]).read().split("\n---\n")[0]
-ps = re.findall(r'^\s+prompt: "(.*)"$', t, re.M)
-if len(ps) != 2: sys.exit("coordinator prompts: %d" % len(ps))
-has(ps[0], ["agent_id"], "coordinator Edit")
-has(ps[1], ["agent_id", "reset --hard", "git clean", "2>&1", ".log", "/tmp/"], "coordinator Bash")
 PY
 
 # Parity gaps: unverified-claim gate, mandatory checker, immutable applied data.
@@ -139,8 +132,12 @@ if "cds:checker" not in st[max(0, i-200):i+200]: sys.exit("mandatory is not near
 PY2
 
 # ---------- command hooks (own test) ----------
-for s in guard session-start; do [ -x "$P/hooks/$s.sh" ] || fail "hooks/$s.sh missing or not executable"; done
+for s in guard session-start report-check; do [ -x "$P/hooks/$s.sh" ] || fail "hooks/$s.sh missing or not executable"; done
 bash "$ROOT/test/hooks.test.sh" || fail "test/hooks.test.sh"
+bash "$ROOT/test/coordinator.test.sh" || fail "test/coordinator.test.sh"
+bash "$ROOT/test/reports.test.sh" || fail "test/reports.test.sh"
+[ -x "$P/bin/cds-tasks-lint" ] || fail "bin/cds-tasks-lint missing or not executable"
+bash "$ROOT/test/tasks-lint.test.sh" || fail "test/tasks-lint.test.sh"
 
 # ---------- cds-diffstat (own test) ----------
 [ -x "$P/bin/cds-diffstat" ] || fail "bin/cds-diffstat missing or not executable"
@@ -186,7 +183,7 @@ grep -qF '/plugin install cds@cds-skills' "$ROOT/README.md" || fail "README lack
 ! grep -qiE 'manifest|installer' "$P/skills/doctor/SKILL.md" || fail "doctor still mentions manifest/installer"
 
 # ---------- no stale names ----------
-if grep -rnE --exclude=plugin.test.sh 'cds-[a-z]|/cds-' "$P" "$ROOT/test" | grep -v 'cds-skills' | grep -v 'cds-diffstat'; then
+if grep -rnE --exclude=plugin.test.sh 'cds-[a-z]|/cds-' "$P" "$ROOT/test" | grep -v 'cds-skills' | grep -v 'cds-diffstat' | grep -v 'cds-tasks-lint'; then
   fail "stale unscoped names found"
 fi
 
