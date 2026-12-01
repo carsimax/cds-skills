@@ -12,7 +12,7 @@ fm_field() { awk -v k="$2" 'NR==1&&$0!="---"{exit} NR>1&&$0=="---"{exit} index($
 fm_block() { awk 'NR==1&&$0!="---"{exit} NR>1&&$0=="---"{exit} {print}' "$1"; }
 
 # ---------- expected sets ----------
-SKILLS="comments commits coordinator debugging docs doctor dual-review gate guide init issues pr pr-chain review review-feedback tasks tui ui"
+SKILLS="comments commits coordinator debugging docs doctor dual-review gate guide init issues pr pr-chain review review-feedback security spike tasks tui ui"
 AGENTS="builder builder-isolated checker explorer orchestrator reviewer"
 assert_eq "$(find "$P/skills" -mindepth 1 -maxdepth 1 -type d -exec basename {} \; | sort | tr '\n' ' ')" "$(echo $SKILLS | tr ' ' '\n' | sort | tr '\n' ' ')" "skill dirs"
 assert_eq "$(find "$P/agents" -maxdepth 1 -name '*.md' -exec basename {} .md \; | sort | tr '\n' ' ')" "$(echo $AGENTS | tr ' ' '\n' | sort | tr '\n' ' ')" "agent files"
@@ -45,7 +45,7 @@ for f in "$P"/agents/*.md; do
   case "$(fm_field "$f" model)" in sonnet|haiku) ;; *) fail "agent model must be sonnet or haiku: $f";; esac
 done
 ! grep -rqi opus "$P" || fail "opus found under plugins/cds"
-for s in init doctor; do
+for s in init doctor spike; do
   assert_eq "$(fm_field "$P/skills/$s/SKILL.md" disable-model-invocation)" true "$s disable-model-invocation"
 done
 assert_eq "$(fm_field "$P/skills/doctor/SKILL.md" allowed-tools)" "Read Grep Glob" "doctor allowed-tools"
