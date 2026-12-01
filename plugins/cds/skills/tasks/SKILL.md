@@ -15,6 +15,7 @@ You keep the task file true while work proceeds. The layout (header, `## Require
 - Task status is one of `pending`, `done`, `blocked`, `dropped`. Mark `done` only after the `done when` check was observed to pass; if it fails, fix it before starting dependents or ask the user.
 - Record the commit that holds each finished task.
 - Each task states its route (direct or delegated) and why, so skipped delegation is visible.
+- After editing the task file, run `cds-tasks-lint` to check the layout; fall back to reading the file against the layout when the command is unavailable.
 </maintenance>
 
 <coverage>
