@@ -139,13 +139,17 @@ PY2
 for s in guard session-start; do [ -x "$P/hooks/$s.sh" ] || fail "hooks/$s.sh missing or not executable"; done
 bash "$ROOT/test/hooks.test.sh" || fail "test/hooks.test.sh"
 
+# ---------- cds-diffstat (own test) ----------
+[ -x "$P/bin/cds-diffstat" ] || fail "bin/cds-diffstat missing or not executable"
+bash "$ROOT/test/diffstat.test.sh" || fail "test/diffstat.test.sh"
+
 # ---------- README and doctor ----------
 grep -qF '/plugin install cds@cds-skills' "$ROOT/README.md" || fail "README lacks plugin install command"
 ! grep -qE 'install\.sh|curl -fsSL' "$ROOT/README.md" || fail "README still mentions the old installer"
 ! grep -qiE 'manifest|installer' "$P/skills/doctor/SKILL.md" || fail "doctor still mentions manifest/installer"
 
 # ---------- no stale names ----------
-if grep -rnE --exclude=plugin.test.sh 'cds-[a-z]|/cds-' "$P" "$ROOT/test" | grep -v 'cds-skills'; then
+if grep -rnE --exclude=plugin.test.sh 'cds-[a-z]|/cds-' "$P" "$ROOT/test" | grep -v 'cds-skills' | grep -v 'cds-diffstat'; then
   fail "stale unscoped names found"
 fi
 

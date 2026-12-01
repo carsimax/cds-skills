@@ -81,6 +81,8 @@ El hook `Stop` corre en todos los turnos de la sesión principal, por lo que es 
 
 `TaskCompleted` aún no está verificado en vivo: `claude -p` no tiene herramientas de tareas, así que no se pudo observar su disparo.
 
+`cds-diffstat [base] [limite]` (en `plugins/cds/bin/`) cuenta las líneas cambiadas (código, tests y docs) frente al límite de 400; los archivos de `bin/` del plugin quedan en el PATH de la herramienta Bash mientras el plugin está activo, y no está disponible en claude.ai. Las skills usan `git diff --numstat` si el comando no existe.
+
 ## Probar los hooks en aislado
 
 Para probarlos sin tocar tus proyectos:

@@ -26,5 +26,5 @@ Cut work into reviewable commits of roughly 400 changed lines, tests and docs al
 </commits>
 
 <delivery>
-Under `ask-on-risk`, commits stay local. When the user asks to publish a change past roughly 400 lines, ask once which to use: `chain` (stacked PRs of reviewable size), `single-pr` (one PR with the size noted), or split by deliverable. Push, PR creation and merge remain the user's calls.
+Under `ask-on-risk`, commits stay local. When the user asks to publish a change past roughly 400 lines, ask once which to use: `chain` (stacked PRs of reviewable size), `single-pr` (one PR with the size noted), or split by deliverable. Push, PR creation and merge remain the user's calls. Run `cds-diffstat` (optionally `cds-diffstat <base>`) for the count; fall back to `git diff --numstat` when the command is unavailable.
 </delivery>

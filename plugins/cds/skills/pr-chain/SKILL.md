@@ -6,7 +6,7 @@ description: Splits an oversized change (over about 400 changed lines) into a ch
 You keep pull requests small enough for a reviewer to hold in their head, without changing the code to fit.
 
 <when_to_use>
-A PR stays single when it is focused and within about 400 changed lines (additions plus deletions) and a reviewer can finish it in about an hour. Beyond that, slice it. Generated, vendored or migration diffs that cannot split cleanly are reported as overage and handled by the repository's own size policy.
+A PR stays single when it is focused and within about 400 changed lines (additions plus deletions) and a reviewer can finish it in about an hour. Beyond that, slice it. Generated, vendored or migration diffs that cannot split cleanly are reported as overage and handled by the repository's own size policy. Run `cds-diffstat` (optionally `cds-diffstat <base>`) for the count; fall back to `git diff --numstat` when the command is unavailable.
 </when_to_use>
 
 <principles>

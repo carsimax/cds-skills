@@ -17,7 +17,7 @@ Before any remote read (including `gh auth status`), confirm with the user the d
 4. Commit in work units (see `/cds:commits`), each with a Conventional Commit message: `type(scope): description`, optional `!` for a breaking change.
 5. Run the repository's tests and linters on the change and note the real results.
 6. Fill the repository's PR template, keeping its sections: a summary of 1-3 bullets, a table of files and what changed, and a test plan with the commands you ran and their outcomes. Mark a checklist item only when evidence supports it, and mark inapplicable checks as such.
-7. If the change is larger than about 400 changed lines, follow `/cds:pr-chain` before opening.
+7. If the change is larger than about 400 changed lines, follow `/cds:pr-chain` before opening. Run `cds-diffstat` (optionally `cds-diffstat <base>`) for the count; fall back to `git diff --numstat` when the command is unavailable.
 8. When authorized, push and open the PR with `gh pr create --repo <owner/repo> --base <default branch>`, then read it back with `gh pr view` and report its URL and the state of required CI. Pending or failing checks mean the PR is not merge-ready.
 </steps>
 

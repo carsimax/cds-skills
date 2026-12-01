@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# cds-diffstat [base] [limit]: authored changed lines (additions + deletions) from the merge base
+# with <base> to the working tree, split into code / tests / docs. Untracked non-ignored files count;
+# binary files are skipped. Exit 0 unless git fails.
+set -u
+case "${1:-}" in
+  -h|--help)
+    cat <<'USAGE'
+Usage: cds-diffstat [base] [limit]
+  base   ref to compare against (default: origin/HEAD, else origin/main, main, master)
+  limit  code-line budget (default: 400)
+Prints: base, code, tests, docs counts and "budget: <code>/<limit> ok|over".
+USAGE
+    exit 0;;
+esac
+limit="${2:-400}"
+case "$limit" in ''|*[!0-9]*) echo "cds-diffstat: limit must be a number: $limit" >&2; exit 1;; esac
+git rev-parse --git-dir >/dev/null 2>&1 || { echo "cds-diffstat: not inside a git repository" >&2; exit 1; }
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+base=""
+if [ -n "${1:-}" ]; then
+  git rev-parse --verify -q "$1^{commit}" >/dev/null || { echo "cds-diffstat: cannot resolve base: $1" >&2; exit 1; }
+  base="$1"
+else
+  for c in origin/HEAD origin/main main master; do
+    if git rev-parse --verify -q "$c^{commit}" >/dev/null; then base="$c"; break; fi
+  done
+  [ -n "$base" ] || { echo "cds-diffstat: no base found (tried origin/HEAD, origin/main, main, master); pass one" >&2; exit 1; }
+fi
+mb="$(git merge-base "$base" HEAD 2>/dev/null)" || { echo "cds-diffstat: no merge base with $base" >&2; exit 1; }
+
+code=0; tests=0; docs=0
+add() { # path count
+  case "/$1" in
+    */test/*|*/tests/*|*/__tests__/*|*/spec/*|*_test.*|*.test.*|*.spec.*|*/test_*.py) tests=$((tests+$2));;
+    *.md|*.mdx|*.rst|*.txt|*/docs/*|*/doc/*) docs=$((docs+$2));;
+    *) code=$((code+$2));;
+  esac
+}
+while IFS="$(printf '\t')" read -r a d f; do
+  [ -n "$f" ] || continue
+  case "$a" in -|'') continue;; esac # binary
+  add "$f" $((a+d))
+done <<EOF2
+$(git diff --numstat --no-renames "$mb" 2>/dev/null)
+EOF2
+while IFS= read -r f; do
+  [ -n "$f" ] && [ -f "$f" ] || continue
+  n="$(grep -Ic '' "$f" 2>/dev/null)"; add "$f" "${n:-0}"
+done <<EOF2
+$(git ls-files --others --exclude-standard)
+EOF2
+
+verdict=ok; [ "$code" -gt "$limit" ] && verdict=over
+echo "base: $base ($(git rev-parse --short "$mb"))"
+echo "code: $code"
+echo "tests: $tests"
+echo "docs: $docs"
+echo "budget: $code/$limit $verdict"

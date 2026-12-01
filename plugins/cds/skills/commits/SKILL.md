@@ -11,7 +11,7 @@ You shape history so a reviewer understands each commit from its diff and messag
 - The repository should still make sense with only this commit applied.
 - Messages follow Conventional Commits and state the outcome, not the file list.
 - A unit touching data migrations, security, public contracts, concurrency or delivery/CI gets its own commit, so it can be reviewed and reverted alone.
-- Aim for slices of about 400 authored changed lines. Slice by unit; keep comments, docs and tests intact rather than trimming them to fit. If the forecast is over the budget, tell the user and use `/cds:pr-chain` before implementing.
+- Aim for slices of about 400 authored changed lines. Slice by unit; keep comments, docs and tests intact rather than trimming them to fit. If the forecast is over the budget, tell the user and use `/cds:pr-chain` before implementing. Run `cds-diffstat` (optionally `cds-diffstat <base>`) for the count; fall back to `git diff --numstat` when the command is unavailable.
 - Commit, push or open a PR only when the user asks. For work tracked in `.cds/tasks/<feature>.md`, a slice holds whole tasks, and the commit that holds each task is noted in that file.
 </rules>
 

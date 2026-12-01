@@ -23,5 +23,5 @@ When evidence is missing, say what is unverified and what would verify it; do no
 </completion_gate>
 
 <review_forecast>
-Before opening or updating a PR, state the reviewer's workload in two lines: changed lines (tests and docs counted separately) and the areas a reviewer must read closely (shared helpers, contracts, risky paths). Past roughly 400 authored lines, offer the delivery options from the task file rules (`chain`, `single-pr`) and let the user choose.
+Before opening or updating a PR, state the reviewer's workload in two lines: changed lines (tests and docs counted separately) and the areas a reviewer must read closely (shared helpers, contracts, risky paths). Past roughly 400 authored lines, offer the delivery options from the task file rules (`chain`, `single-pr`) and let the user choose. Run `cds-diffstat` (optionally `cds-diffstat <base>`) for the count; fall back to `git diff --numstat` when the command is unavailable.
 </review_forecast>

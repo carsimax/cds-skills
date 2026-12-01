@@ -32,7 +32,7 @@ Base PR 1 on `<default>` and each later PR on its parent. When a parent merges, 
 - Chain: <name>   Position: <N of total>   Base: `<branch>`
 - Depends on: <PR or "none">   Follow-up: <PR or "none">
 - Starts at: <state this builds on>   Ends with: <result this PR delivers>
-- Review size: <changed lines> / 400
+- Review size: <changed lines> / 400 (from `cds-diffstat`, or `git diff --numstat` when unavailable)
 - Includes: <this unit>   Excludes: <deferred work>
 
 <default>
