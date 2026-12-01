@@ -1,6 +1,6 @@
 {
   "name": "cds",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "license": "MIT",
   "description": "CDS workflow: delegation, completion gate, review, PR and commit skills with explorer, builder, checker and reviewer agents.",
   "author": { "name": "carsimax" },

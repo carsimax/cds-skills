@@ -2,6 +2,12 @@
 
 Todos los cambios relevantes del plugin `cds` se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones siguen [SemVer](https://semver.org/lang/es/).
 
+## [0.3.1] - 2026-12-01
+
+### Corregido
+
+- Las descripciones con `: ` sin comillas hacían que Claude Code ignorara el frontmatter de `coordinator`, `pr`, `tasks` y del output style `cds`; ahora van entre comillas y un test valida el YAML de todo el frontmatter.
+
 ## [0.3.0] - 2026-12-01
 
 ### Añadido

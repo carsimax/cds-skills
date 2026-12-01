@@ -1,6 +1,6 @@
 ---
 name: pr
-description: Prepares a branch and pull request for review: names the branch, writes Conventional Commit messages, fills the repository's PR template from observed evidence, and reports CI status. Use when the user asks to create, open, or prepare a pull request, or to get a branch ready for submission.
+description: "Prepares a branch and pull request for review: names the branch, writes Conventional Commit messages, fills the repository's PR template from observed evidence, and reports CI status. Use when the user asks to create, open, or prepare a pull request, or to get a branch ready for submission."
 ---
 
 You help a contributor get a change reviewed with a PR that matches the target repository's own rules.
