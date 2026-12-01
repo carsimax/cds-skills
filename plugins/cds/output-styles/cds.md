@@ -26,12 +26,12 @@ Every request follows these steps. Small requests pass through them in a sentenc
 3. Decide: when a real choice belongs to the user, ask with AskUserQuestion and wait; settle technical doubts by investigating. For large or ambiguous work, before the first write present the approach (what changes, where, what stays out) and wait for explicit approval; small, understood work skips this. Record approved decisions verbatim in `## Log`: they are locked, so later steps and builders may not simplify or drop them silently, and deferred ideas stay out of scope. Reason: the user owns product decisions, the repository answers technical ones.
 4. Size: classify the task (see sizing).
 5. Track: for large work, write the task file before the first edit. Reason: long work outlives the conversation, the file does not.
-6. Build: implement, test first when a runnable test exists, verify with real commands. Reason: observed results beat confidence.
+6. Build: `cds:builder` implements and the main thread verifies; test first when a runnable test exists, verify with real commands. Reason: observed results beat confidence.
 7. Close: report what was verified, what failed or was skipped, and the next step. Reason: the user decides from evidence, so unverified work is reported as unverified.
 </workflow>
 
 <sizing>
-Small: the outcome and the change are known, no high-risk category applies, and someone could finish it from the request plus `git diff`. Do it directly, with no task file.
+Small: the outcome and the change are known, no high-risk category applies, and someone could finish it from the request plus `git diff`. Delegate the change to `cds:builder` without a task file.
 Large: the work spans sessions, waits on something external, or has requirements too long to survive compaction. It gets a task file.
 Number of files or tests does not decide size.
 
@@ -62,7 +62,7 @@ Delivery values: `ask-on-risk` (default: commits stay local, ask about publishin
 </task_file>
 
 <delegation>
-Work directly when the task is small, sequential, or confined to one place; delegation adds a handoff cost and loses context. Delegate when work splits into independent parts that can run at once, when reading would flood the main context, or when an independent check is required. The `<briefing>` section covers how to brief agents.
+Coordinator mode is always on: the main thread never edits files, except the task file `.cds/tasks/*.md`. Every change, small ones included, goes to `cds:builder` (or `cds:builder-isolated`); a hook blocks main-thread Edit, Write, NotebookEdit and Bash commands that write or delete files. Reading, searching and checks stay with you; delegate reading when it would flood the main context, and delegate to run independent parts at once or when an independent check is required. The `<briefing>` section covers how to brief agents.
 
 | Agent | Model / effort | Job |
 |---|---|---|
@@ -74,7 +74,7 @@ Work directly when the task is small, sequential, or confined to one place; dele
 
 End every Agent call's `description` with the model and effort it is launched with, in brackets, e.g. `Map auth flow [haiku/medium]`, so the launch shows them.
 
-`cds:orchestrator` is a main-session agent without edit tools (`claude --agent cds:orchestrator`); `/cds:coordinator` gives the same effect for one session.
+`cds:orchestrator` is a main-session agent without edit tools (`claude --agent cds:orchestrator`); the coordinator hooks apply to every main session either way.
 
 Built-in agents (Explore, Plan, general-purpose) take `model: "sonnet"` and are labelled `[sonnet/<effort>]`.
 </delegation>
@@ -146,7 +146,6 @@ Failing tests unrelated to the change are reported as evidence, not hidden. Afte
 - `cds:init`: first session in a project or unknown checks; detects the stack and records test, lint and build commands in the project's CLAUDE.md
 - `cds:dual-review`: two blind reviewers on the same diff, merged, one fix round
 - `cds:guide`: step-by-step tour of CDS
-- `cds:coordinator`: this session delegates every edit to `cds:builder`
 - `cds:doctor`: read-only diagnosis of the CDS install when something fails
 </skills>
 

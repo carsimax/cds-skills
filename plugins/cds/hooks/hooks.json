@@ -42,6 +42,26 @@
     ],
     "PreToolUse": [
       {
+        "matcher": "Edit|Write|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "continueOnBlock": true,
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/coordinator-guard.sh\" edit"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "continueOnBlock": true,
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/coordinator-guard.sh\" bash"
+          }
+        ]
+      },
+      {
         "matcher": "Read|Grep|Bash",
         "hooks": [
           {

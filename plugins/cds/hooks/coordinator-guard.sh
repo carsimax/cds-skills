@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# PreToolUse coordinator guard (hook JSON on stdin), used by the coordinator skill. Modes:
+# PreToolUse coordinator guard (hook JSON on stdin), always active via hooks/hooks.json. Modes:
 #   edit  Edit, Write, NotebookEdit: deny on the main thread (no top-level agent_id). Deterministic.
+#         Exception: Edit/Write of a .cds/tasks/*.md file directly in that dir (the task file); the
+#         path may not contain "..", and NotebookEdit never qualifies.
 #   bash  Bash: on the main thread deny commands that write or delete files or discard working-tree
 #         state. A tested heuristic over the command text, not a shell parser.
 # A non-empty top-level agent_id (a subagent such as cds:builder) is always allowed; agent_type is ignored.
@@ -72,8 +74,17 @@ fi
 
 has_agent && exit 0
 
+task_file() { # .cds/tasks/<name>.md, relative or under any prefix; no "..", no subdirectory
+  case "$1" in *..*) return 1;; esac
+  case "${1%/*}" in .cds/tasks|*/.cds/tasks) ;; *) return 1;; esac
+  case "${1##*/}" in ?*.md) return 0;; esac
+  return 1
+}
+
 case "$mode" in
-  edit) echo "coordinator mode: delegate this change to cds:builder" >&2; exit 2;;
+  edit)
+    case "$(get tool_name)" in Edit|Write) task_file "$(get tool_input.file_path)" && exit 0;; esac
+    echo "coordinator mode: delegate this change to cds:builder" >&2; exit 2;;
   bash) ;;
   *) echo "coordinator-guard: unknown mode '$mode'" >&2; exit 2;;
 esac
@@ -135,7 +146,7 @@ while IFS= read -r seg; do
   [ $# -eq 0 ] && continue
   c="${1##*/}"; shift
   case "$c" in
-    rm|mv|cp|touch|mkdir|patch) deny;;
+    rm|mv|cp|ln|touch|mkdir|patch) deny;;
     tee) for a in "$@"; do case "$a" in -*) ;; *) ok_target "$a" || deny;; esac; done;;
     sed) for a in "$@"; do case "$a" in -i*|--in-place*|-[a-zA-Z]*i*) deny;; esac; done;;
     perl|python|python[0-9]*|node|nodejs)

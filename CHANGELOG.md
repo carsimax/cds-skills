@@ -2,6 +2,19 @@
 
 Todos los cambios relevantes del plugin `cds` se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones siguen [SemVer](https://semver.org/lang/es/).
 
+## [0.7.0] - 2026-12-01
+
+### Cambiado
+
+- Cambio incompatible: el modo coordinador está siempre activo y es la única forma de llevar el flujo. Los hooks de `coordinator-guard.sh` van ahora en `hooks/hooks.json`, así que el hilo principal nunca edita: todo cambio, también los pequeños, va a `cds:builder`.
+- Excepción: el hilo principal puede editar `.cds/tasks/*.md` (el archivo de tareas), solo directamente en ese directorio y sin `..`; NotebookEdit nunca queda exento.
+- `cds:init` delega la escritura de `./CLAUDE.md` en `cds:builder`.
+- El output style, `cds:guide`, `cds:orchestrator` y el README describen el modo siempre activo; el bloqueo de Bash ya no es solo una convención.
+
+### Eliminado
+
+- La skill `/cds:coordinator`: ya no hace falta invocarla.
+
 ## [0.6.0] - 2026-12-01
 
 ### Cambiado

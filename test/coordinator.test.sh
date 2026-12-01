@@ -61,6 +61,30 @@ check edit deny 'not json' "garbage stdin"
 check edit deny "$(printf '{\n  "tool_name": "Write",\n  "tool_input": {"content": "a"},\n  "agent_id": ""\n}')" "pretty JSON empty agent_id"
 check edit allow "$(printf '{\n  "tool_name": "Write",\n  "tool_input": {"content": "a"},\n  "agent_id" : "a9"\n}')" "pretty JSON subagent"
 
+fp() { printf '{"file_path":"%s","content":"x"}' "$1"; }
+# Exception: the main thread may Edit/Write a .cds/tasks/*.md file directly in that dir.
+for t in Edit Write; do
+  for f in .cds/tasks/feat.md /any/path/.cds/tasks/feat.md; do
+    check edit allow "$(payload $t "$(fp "$f")" '')" "$t main allowed: $f"
+  done
+  for f in .cds/tasks/../src/a.md /x/.cds/tasks/../a.md .cds/tasks/sub/x.md .cds/tasks/x.txt .cds/tasks/.md.txt \
+           src/.cds/tasksx/a.md .cds/tasksx/a.md .cds/tasks/ .cds/tasks .cds/other/a.md a.md src/a.md xcds/tasks/a.md; do
+    check edit deny "$(payload $t "$(fp "$f")" '')" "$t main denied: $f"
+  done
+done
+check edit deny "$(payload NotebookEdit '{"file_path":".cds/tasks/x.md","notebook_path":".cds/tasks/x.md"}' '')" "NotebookEdit on tasks file"
+check edit deny "$(payload Write '{"file_path":"a.md","content":".cds/tasks/x.md"}' '')" "Write content mentions tasks file"
+check edit deny "$(payload Write '{"content":"\"file_path\":\".cds/tasks/x.md\"","file_path":"a.md"}' '')" "Write content fakes file_path"
+check edit allow "$(payload Write '{"content":"a","file_path":"/r/.cds/tasks/f.md"}' '')" "content before abs tasks file_path"
+check edit allow "$(payload Write '{"file_path" : ".cds\/tasks\/x.md"}' '')" "escaped slashes tasks path"
+for f in .cds/tasks/./x.md .cds/tasks//x.md .cds/tasks/x.md/ /r/.cds/tasks/..x.md; do
+  check edit deny "$(payload Write "$(fp "$f")" '')" "Write main denied: $f"
+done
+check edit deny "$(payload write '{"file_path":".cds/tasks/x.md"}' '')" "lowercase tool_name"
+check edit deny "$(payload Write '{"content":"\u0022file_path\u0022:\u0022.cds/tasks/x.md\u0022","file_path":"/r/src/a.js"}' '')" "unicode-escaped fake file_path"
+check edit deny "$(payload Edit '{"old_string":"a","new_string":"\"file_path\":\"/r/.cds/tasks/a.md\"","file_path":"/r/a.js"}' '')" "Edit new_string fakes tasks path"
+check edit deny '{"tool_input":{"content":"\"tool_name\":\"Write\"","file_path":"/r/.cds/tasks/a.md"},"tool_name":"NotebookEdit"}' "spoofed tool_name text before real NotebookEdit"
+
 b() { payload Bash "{\"command\":\"$(esc "$1")\",\"description\":\"d\"}" "${2:-}"; }
 
 # Bash: write/delete/discard cases denied on the main thread.
@@ -68,7 +92,7 @@ DENY=(
   'echo hi > out.txt' 'echo hi >> out.txt' 'echo hi>out.txt' 'cat a | tee out.txt' 'tee x'
   'sed -i s/a/b/ f' "sed -i '' s/a/b/ f" 'sed -i.bak s/a/b/ f' 'sed -ni 1p f' 'sed --in-place s/a/b/ f'
   'perl -pi -e s/a/b/ f' 'perl -i.bak -pe 1 f' 'perl -e "open(F,\">f\")"'
-  'rm -rf x' '/bin/rm x' 'sudo rm x' 'FOO=1 rm x' 'mv a b' 'cp a b' 'touch f' 'mkdir d'
+  'ln -s ../../src/a.js .cds/tasks/a.md' 'ln a b' 'rm -rf x' '/bin/rm x' 'sudo rm x' 'FOO=1 rm x' 'mv a b' 'cp a b' 'touch f' 'mkdir d'
   'git apply p.diff' 'patch -p1 < p.diff' 'git restore f' 'git reset --hard' 'git reset --hard HEAD~1'
   'git clean -fd' 'git stash' 'git stash push' 'git stash pop' 'git stash drop' 'git stash apply' 'git stash -u'
   'git checkout main' 'git checkout -b x' 'git checkout -- f' 'git switch main' 'git rebase main'
