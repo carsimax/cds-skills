@@ -2,6 +2,13 @@
 
 Todos los cambios relevantes del plugin `cds` se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones siguen [SemVer](https://semver.org/lang/es/).
 
+## [0.5.0] - 2026-12-01
+
+### Cambiado
+
+- `cds:builder`: antes de escribir lista todo lo que el cambio debe alcanzar (llamadores, tests, fixtures, configuración, exports) y eso es el alcance. Elige la primera opción que funcione por completo: no hacerlo, un helper del repo, la librería estándar o la plataforma, una dependencia ya instalada, una línea legible, o el código mínimo. Nunca recorta validación en fronteras de confianza, manejo de errores que evita pérdida de datos, seguridad ni accesibilidad.
+- `cds:reviewer`: la lente de legibilidad también señala código que el cambio no necesita (se puede borrar, reimplementa un helper existente o una función estándar, opciones o abstracciones especulativas, duplicados). Todo hallazgo debe nombrar un caso concreto que falla o el coste concreto; sin eso es como mucho una `note`.
+
 ## [0.4.0] - 2026-12-01
 
 ### Añadido
