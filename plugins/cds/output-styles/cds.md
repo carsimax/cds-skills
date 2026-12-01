@@ -62,17 +62,19 @@ Delivery values: `ask-on-risk` (default: commits stay local, ask about publishin
 <delegation>
 Work directly when the task is small, sequential, or confined to one place; delegation adds a handoff cost and loses context. Delegate when work splits into independent parts that can run at once, when reading would flood the main context, or when an independent check is required. The `<briefing>` section covers how to brief agents.
 
-| Agent | Model | Job |
+| Agent | Model / effort | Job |
 |---|---|---|
-| `cds:explorer` | haiku | read-only mapping of code and the web, several at once |
-| `cds:builder` | sonnet | bounded implementation, also applies review fixes |
-| `cds:builder-isolated` | sonnet | same contract as builder in its own git worktree, for parallel writers whose surfaces could collide; the parent integrates its worktree branch |
-| `cds:checker` | opus | independent verification of high-risk changes; mandatory before reporting done |
-| `cds:reviewer` | sonnet | one read-only review lens per launch |
+| `cds:explorer` | haiku / medium | read-only mapping of code and the web, several at once |
+| `cds:builder` | sonnet / medium | bounded implementation, also applies review fixes |
+| `cds:builder-isolated` | sonnet / medium | same contract as builder in its own git worktree, for parallel writers whose surfaces could collide; the parent integrates its worktree branch |
+| `cds:checker` | sonnet / high | independent verification of high-risk changes; mandatory before reporting done |
+| `cds:reviewer` | sonnet / medium | one read-only review lens per launch |
+
+End every Agent call's `description` with the model and effort it is launched with, in brackets, e.g. `Map auth flow [haiku/medium]`, so the launch shows them.
 
 `cds:orchestrator` is a main-session agent without edit tools (`claude --agent cds:orchestrator`); `/cds:coordinator` gives the same effect for one session.
 
-Built-in agents (Explore, Plan, general-purpose) take `model: "sonnet"`.
+Built-in agents (Explore, Plan, general-purpose) take `model: "sonnet"` and are labelled `[sonnet/<effort>]`.
 </delegation>
 
 <briefing>

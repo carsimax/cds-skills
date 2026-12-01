@@ -40,6 +40,10 @@ for f in "$P"/agents/*.md; do
   assert_eq "$(fm_field "$f" name)" "$(basename "$f" .md)" "agent name ($f)"
   [ -n "$(fm_field "$f" description)" ] || fail "agent description empty: $f"
 done
+for f in "$P"/agents/*.md; do
+  case "$(fm_field "$f" model)" in sonnet|haiku) ;; *) fail "agent model must be sonnet or haiku: $f";; esac
+done
+! grep -rqi opus "$P" || fail "opus found under plugins/cds"
 for s in init doctor; do
   assert_eq "$(fm_field "$P/skills/$s/SKILL.md" disable-model-invocation)" true "$s disable-model-invocation"
 done

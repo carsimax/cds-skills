@@ -1,6 +1,6 @@
 {
   "name": "cds",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "CDS workflow: delegation, completion gate, review, PR and commit skills with explorer, builder, checker and reviewer agents.",
   "author": { "name": "carsimax" },
   "repository": "https://github.com/carsimax/cds-skills"

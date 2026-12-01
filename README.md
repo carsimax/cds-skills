@@ -29,10 +29,12 @@ Todo lleva el prefijo del plugin: las skills se invocan como `/cds:init` y los a
 |--------|--------|--------|
 | `cds:explorer` | haiku | medium |
 | `cds:builder` | sonnet | medium |
-| `cds:checker` | opus | medium |
+| `cds:checker` | sonnet | high |
 | `cds:reviewer` | sonnet | medium |
 | `cds:builder-isolated` | sonnet | medium |
 | `cds:orchestrator` | sonnet | medium |
+
+Todos los agentes usan Sonnet o Haiku, así que el plugin encaja en el plan Pro; la profundidad se ajusta con effort. Cada lanzamiento muestra `[modelo/effort]` en su descripción, y `/tasks` muestra el modelo que realmente se ejecutó.
 
 `cds:builder-isolated` trabaja en un worktree de git temporal (para escritores en paralelo cuyas superficies podrían chocar); el agente principal integra su rama. `cds:explorer` se ejecuta en segundo plano.
 

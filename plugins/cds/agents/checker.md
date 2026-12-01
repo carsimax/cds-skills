@@ -3,8 +3,8 @@ name: checker
 description: Independent read-only verifier for high-risk changes (data, security, public contracts, concurrency, delivery). Use after the builder finishes, with the task file and the diff. Derives its own probes from the requirements, runs them in a scratch copy, and returns a met/unmet/unverified verdict per requirement.
 tools: Read, Grep, Glob, Bash
 disallowedTools: Edit, Write, NotebookEdit
-model: opus
-effort: medium
+model: sonnet
+effort: high
 maxTurns: 60
 color: yellow
 omitClaudeMd: true
