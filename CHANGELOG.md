@@ -2,6 +2,20 @@
 
 Todos los cambios relevantes del plugin `cds` se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones siguen [SemVer](https://semver.org/lang/es/).
 
+## [0.4.0] - 2026-12-01
+
+### Añadido
+
+- `cds:gate`: nueva afirmación "feature or file delivered" que exige tres niveles de evidencia: existe, no es un esqueleto vacío, está conectado.
+- Hook `secret-guard.sh` (PreToolUse en Read, Grep y Bash): bloquea leer `.env` y variantes, claves privadas, `.netrc`, `.npmrc`, `.pypirc`, `credentials.json`, `*.p12` y `*.pfx`; permite `.env.example`, `.env.sample`, `.env.template` y `*.pub`. Es una barrera contra lecturas accidentales, no una garantía: los comodines y las indirecciones no se detectan.
+- Skills `cds:security` (revisión de seguridad con la tabla de severidades de `cds:review`) y `cds:spike` (solo la invocas tú: responde una pregunta de viabilidad con un experimento desechable fuera del repo).
+- `CONTRIBUTING.md`: checklist para añadir o cambiar una skill.
+
+### Cambiado
+
+- Archivo de tareas: antes de construir, cada `R#` debe tener una tarea; una tarea que reduce un `R#` o una decisión fijada en silencio es un bloqueo.
+- Output style: en trabajo grande o ambiguo se presenta el enfoque y se espera aprobación antes de escribir; las decisiones aprobadas quedan fijadas en `## Log`.
+
 ## [0.3.1] - 2026-12-01
 
 ### Corregido

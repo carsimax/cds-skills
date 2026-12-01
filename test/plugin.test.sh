@@ -12,7 +12,7 @@ fm_field() { awk -v k="$2" 'NR==1&&$0!="---"{exit} NR>1&&$0=="---"{exit} index($
 fm_block() { awk 'NR==1&&$0!="---"{exit} NR>1&&$0=="---"{exit} {print}' "$1"; }
 
 # ---------- expected sets ----------
-SKILLS="comments commits coordinator debugging docs doctor dual-review gate guide init issues pr pr-chain review review-feedback tasks tui ui"
+SKILLS="comments commits coordinator debugging docs doctor dual-review gate guide init issues pr pr-chain review review-feedback security spike tasks tui ui"
 AGENTS="builder builder-isolated checker explorer orchestrator reviewer"
 assert_eq "$(find "$P/skills" -mindepth 1 -maxdepth 1 -type d -exec basename {} \; | sort | tr '\n' ' ')" "$(echo $SKILLS | tr ' ' '\n' | sort | tr '\n' ' ')" "skill dirs"
 assert_eq "$(find "$P/agents" -maxdepth 1 -name '*.md' -exec basename {} .md \; | sort | tr '\n' ' ')" "$(echo $AGENTS | tr ' ' '\n' | sort | tr '\n' ' ')" "agent files"
@@ -45,7 +45,7 @@ for f in "$P"/agents/*.md; do
   case "$(fm_field "$f" model)" in sonnet|haiku) ;; *) fail "agent model must be sonnet or haiku: $f";; esac
 done
 ! grep -rqi opus "$P" || fail "opus found under plugins/cds"
-for s in init doctor; do
+for s in init doctor spike; do
   assert_eq "$(fm_field "$P/skills/$s/SKILL.md" disable-model-invocation)" true "$s disable-model-invocation"
 done
 assert_eq "$(fm_field "$P/skills/doctor/SKILL.md" allowed-tools)" "Read Grep Glob" "doctor allowed-tools"
@@ -94,11 +94,14 @@ def need(c, m):
     if not c: sys.exit(m)
 need({e["matcher"] for e in h.get("SubagentStop", [])} == {"^cds:builder$", "^cds:checker$", "^cds:reviewer$"}, "SubagentStop matchers")
 need(len(h.get("Stop", [])) == 1, "Stop entry")
-ifs = sorted({x.get("if") for e in h.get("PreToolUse", []) for x in e["hooks"]})
+sg = [e for e in h.get("PreToolUse", []) if e.get("matcher") == "Read|Grep|Bash"]
+need(len(sg) == 1 and len(sg[0]["hooks"]) == 1 and sg[0]["hooks"][0].get("type") == "command" and "if" not in sg[0]["hooks"][0] and "${CLAUDE_PLUGIN_ROOT}/hooks/secret-guard.sh" in sg[0]["hooks"][0].get("command", ""), "secret-guard needs exactly one Read|Grep|Bash entry with one command handler and no if")
+gp = [e for e in h.get("PreToolUse", []) if e not in sg]
+ifs = sorted({x.get("if") for e in gp for x in e["hooks"]})
 need(ifs == ["Bash(gh pr create *)", "Bash(git push *)"], "PreToolUse if rules: %s" % ifs)
-need(all(e.get("matcher") == "Bash" for e in h["PreToolUse"]), "PreToolUse matcher Bash")
+need(all(e.get("matcher") == "Bash" for e in gp), "PreToolUse matcher Bash")
 need(len(h.get("TaskCompleted", [])) >= 1, "TaskCompleted entry")
-pts = [x for e in h["PreToolUse"] for x in e["hooks"]]
+pts = [x for e in gp for x in e["hooks"]]
 for rule in ifs:
     hs_ = [x for x in pts if x.get("if") == rule]
     need(len(hs_) == 1 and hs_[0].get("type") == "command" and "${CLAUDE_PLUGIN_ROOT}/hooks/" in hs_[0].get("command", ""), "%s needs exactly one command handler into ${CLAUDE_PLUGIN_ROOT}/hooks/" % rule)

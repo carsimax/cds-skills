@@ -34,6 +34,15 @@ Opcionales, con coste porque llaman a Claude:
 - `test/hook-smoke.sh`: prueba los hooks en un repo aislado (ver el README).
 - Evals (`plugins/cds/evals/`): las ejecuta el mantenedor con la GitHub Action manual `evals`; no hace falta que las corras tú.
 
+## Añadir o cambiar una skill
+
+1. Antes de escribir nada, ejecuta el escenario sin el cambio y anota cómo falla (qué hace el agente y qué debería hacer).
+2. Escribe la skill contra ese fallo observado, no contra uno imaginado.
+3. Vuelve a ejecutar el escenario y comprueba que el fallo desaparece.
+4. La `description` dice qué hace la skill y cuándo usarla ("Use when ..."); nunca cuenta los pasos del flujo, que van en el cuerpo.
+5. Respeta los límites de frontmatter que `test/plugin.test.sh` comprueba (ver Convenciones).
+6. Si cambia el comportamiento, añade o actualiza una eval en `plugins/cds/evals/`.
+
 ## Convenciones
 
 - Commits: [Conventional Commits](https://www.conventionalcommits.org/) con ámbito `cds`, por ejemplo `feat(cds): add cds-diffstat for the review-size count`. Usa `!` si rompe compatibilidad.
