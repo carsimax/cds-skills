@@ -1,0 +1,55 @@
+name: Reportar un error
+description: Algo del plugin cds no funciona como esperabas.
+labels: [bug]
+body:
+  - type: input
+    id: plugin-version
+    attributes:
+      label: Versión del plugin
+      description: El campo `version` de `plugins/cds/.claude-plugin/plugin.json` o la que muestra `/cds:doctor`.
+      placeholder: "0.3.0"
+    validations:
+      required: true
+  - type: input
+    id: claude-version
+    attributes:
+      label: Versión de Claude Code
+      description: Salida de `claude --version`.
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Sistema operativo
+      placeholder: macOS 15, Ubuntu 24.04, Windows 11 con WSL
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Pasos para reproducir
+      placeholder: |
+        1. ...
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Resultado esperado
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Resultado obtenido
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Salida de /cds:doctor
+      description: Opcional. Quita cualquier dato sensible antes de pegarla.
+      render: text
+    validations:
+      required: false
