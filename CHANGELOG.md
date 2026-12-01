@@ -2,6 +2,19 @@
 
 Todos los cambios relevantes del plugin `cds` se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones siguen [SemVer](https://semver.org/lang/es/).
 
+## [0.6.0] - 2026-12-01
+
+### Cambiado
+
+- Modo coordinador: los hooks de `/cds:coordinator` pasan de `prompt` (Haiku) a `command` (`coordinator-guard.sh`). Bloquear Edit, Write y NotebookEdit en el hilo principal es determinista y no cuesta ninguna llamada a un modelo; la detección de Bash es una heurística probada.
+- Los tres hooks `SubagentStop` (`cds:builder`, `cds:checker`, `cds:reviewer`) pasan de `prompt` a `command` (`report-check.sh`): comprueban la forma del informe sin modelo. `Stop` y `TaskCompleted` siguen con Haiku.
+
+### Añadido
+
+- `cds-tasks-lint` (en `plugins/cds/bin/`): valida el formato del archivo de tareas (secciones en orden, cobertura `R#`/`T#`, `done when:`, `L1`) y corre como hook `PostToolUse` tras editar `.cds/tasks/*.md`.
+- Tests deterministas `test/coordinator.test.sh`, `test/reports.test.sh` y `test/tasks-lint.test.sh`, invocados desde `test/plugin.test.sh`.
+- README: sección "Flujo determinista" con diagramas Mermaid.
+
 ## [0.5.0] - 2026-12-01
 
 ### Cambiado

@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# cds-tasks-lint [--hook] [file...]: checks the .cds/tasks/<feature>.md layout (output-styles/cds.md <task_file>):
+# sections Requirements, Tasks, Log in order; every R# covered by a T#; every T# names a defined R# and has
+# "done when:"; Log has L1. Prints "<file>:<line>: <problem>", exit 1 on problems (0 clean).
+# --hook: PostToolUse JSON on stdin; lints tool_input.file_path only under .cds/tasks/ and ending in .md;
+# problems -> stderr, exit 2. With no files, lints .cds/tasks/*.md under the current dir.
+set -u
+case "${1:-}" in
+  -h|--help) sed -n '2,6p' "$0" | sed 's/^# \{0,1\}//'; exit 0;;
+esac
+
+hook=0
+if [ "${1:-}" = "--hook" ]; then
+  hook=1; shift
+  input="$(cat)"
+  if command -v jq >/dev/null 2>&1; then
+    fp="$(printf '%s' "$input" | jq -r '.tool_input.file_path // empty' 2>/dev/null)"
+  else
+    fp="$(printf '%s' "$input" | tr '\n' ' ' | sed -n 's/.*"file_path"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')"
+  fi
+  case "$fp" in
+    */.cds/tasks/*.md|.cds/tasks/*.md) set -- "$fp";;
+    *) exit 0;;
+  esac
+elif [ "$#" -eq 0 ]; then
+  for f in .cds/tasks/*.md; do [ -f "$f" ] && set -- "$@" "$f"; done
+  [ "$#" -gt 0 ] || exit 0
+fi
+
+rc=0
+for f in "$@"; do
+  [ -f "$f" ] || { echo "$f:1: file not found"; rc=1; continue; }
+  out="$(awk -v F="$f" '
+    function p(n, m) { print F ":" n ": " m; bad = 1 }
+    # first token of an item: optional list marker, bold/bracket marks, then the ID
+    function item(s, letter,   t) {
+      t = s; sub(/^[ \t]*([-*+]|[0-9]+\.)?[ \t]*[*_`\[]*/, "", t)
+      if (match(t, "^" letter "[0-9]+")) return substr(t, RSTART, RLENGTH)
+      return ""
+    }
+    /^##[ \t]+Requirements[ \t]*$/ { sec = "Requirements"; rank = 1; line_of[sec] = NR; if (rank < last) p(NR, "section \"## Requirements\" is out of order"); last = rank; next }
+    /^##[ \t]+Tasks[ \t]*$/        { sec = "Tasks";        rank = 2; line_of[sec] = NR; if (rank < last) p(NR, "section \"## Tasks\" is out of order"); last = rank; next }
+    /^##[ \t]+Log[ \t]*$/          { sec = "Log";          rank = 3; line_of[sec] = NR; if (rank < last) p(NR, "section \"## Log\" is out of order"); last = rank; next }
+    /^##[ \t]/ { sec = ""; next }
+    sec == "Requirements" { r = item($0, "R"); if (r != "" && !(r in rdef)) { rdef[r] = NR; rorder[++nr] = r } }
+    sec == "Tasks" {
+      t = item($0, "T"); if (t == "") next
+      tl[++nt] = NR; tn[nt] = t; tx[nt] = $0
+    }
+    sec == "Log" { if (item($0, "L") == "L1") l1 = 1 }
+    END {
+      for (s = 1; s <= 3; s++) { n = (s == 1 ? "Requirements" : s == 2 ? "Tasks" : "Log"); if (!(n in line_of)) p(1, "missing section \"## " n "\"") }
+      for (i = 1; i <= nt; i++) {
+        s = tx[i]; sub(/^[^ \t]*[ \t]*/, "", s); refs = 0
+        while (match(s, /(^|[^A-Za-z0-9])R[0-9]+/)) {
+          id = substr(s, RSTART, RLENGTH); sub(/^[^R]*/, "", id); s = substr(s, RSTART + RLENGTH)
+          refs++; used[id] = 1
+          if (!(id in rdef)) p(tl[i], tn[i] " references undefined " id)
+        }
+        if (!refs) p(tl[i], tn[i] " references no R#")
+        if (tolower(tx[i]) !~ /done when:/) p(tl[i], tn[i] " has no \"done when:\"")
+      }
+      for (i = 1; i <= nr; i++) if (!(rorder[i] in used)) p(rdef[rorder[i]], rorder[i] " is not referenced by any task")
+      if (("Log" in line_of) && !l1) p(line_of["Log"], "## Log has no L1")
+      exit bad
+    }' "$f")" || rc=1
+  [ -z "$out" ] || { if [ "$hook" = 1 ]; then printf '%s\n' "$out" >&2; else printf '%s\n' "$out"; fi; }
+done
+[ "$hook" = 1 ] && [ "$rc" != 0 ] && exit 2
+exit "$rc"
