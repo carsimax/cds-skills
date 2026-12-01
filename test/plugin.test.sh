@@ -143,6 +143,12 @@ bash "$ROOT/test/hooks.test.sh" || fail "test/hooks.test.sh"
 [ -x "$P/bin/cds-diffstat" ] || fail "bin/cds-diffstat missing or not executable"
 bash "$ROOT/test/diffstat.test.sh" || fail "test/diffstat.test.sh"
 
+# ---------- evals workflow (manual only) ----------
+W="$ROOT/.github/workflows/evals.yml"
+[ -f "$W" ] || fail "evals workflow missing"
+grep -q 'workflow_dispatch' "$W" || fail "evals workflow lacks workflow_dispatch"
+! grep -qE 'pull_request|push:' "$W" || fail "evals workflow has a non-manual trigger"
+
 # ---------- README and doctor ----------
 grep -qF '/plugin install cds@cds-skills' "$ROOT/README.md" || fail "README lacks plugin install command"
 ! grep -qE 'install\.sh|curl -fsSL' "$ROOT/README.md" || fail "README still mentions the old installer"

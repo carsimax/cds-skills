@@ -36,3 +36,12 @@ Written to `plugins/cds/evals/results/<timestamp>/` (`aggregate-result.json`, `r
 | builder-report-shape | builder report has `status:` and `checks:` |
 | explorer-memory | explorer leaves a `MEMORY.md` (optional) |
 | spanish-reply | Spanish prompt, Spanish answer (optional) |
+
+## CI
+
+`.github/workflows/evals.yml` runs the suite from the Actions tab (manual `workflow_dispatch` only; never on push or pull request).
+
+- It needs the repository secret `ANTHROPIC_API_KEY`. A rejected credential makes the eval exit with code 2.
+- Each run makes real model calls and costs money. The `max_cost_usd` input (default `5`) is passed as `--max-cost-usd`.
+- Optional inputs `case` and `tag` pass `--case` and `--tag`.
+- `evals-result.json` and `plugins/cds/evals/results/` are uploaded as the `evals-result` artifact, even when the run fails.

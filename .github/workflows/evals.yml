@@ -1,0 +1,50 @@
+name: evals
+
+# Manual only: every run makes real model calls and costs money.
+on:
+  workflow_dispatch:
+    inputs:
+      max_cost_usd:
+        description: Hard cost ceiling in USD
+        default: "5"
+      case:
+        description: Run a single case (optional)
+        required: false
+      tag:
+        description: Run cases with this tag, for example core (optional)
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # npm with a pinned Node keeps the install reproducible and avoids piping a remote script to a shell.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install -g @anthropic-ai/claude-code
+      - name: Run evals
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          MAX_COST: ${{ inputs.max_cost_usd }}
+          EVAL_CASE: ${{ inputs.case }}
+          EVAL_TAG: ${{ inputs.tag }}
+        run: |
+          extra=()
+          [ -n "$EVAL_CASE" ] && extra+=(--case "$EVAL_CASE")
+          [ -n "$EVAL_TAG" ] && extra+=(--tag "$EVAL_TAG")
+          claude plugin eval plugins/cds --scaffold --allow-tools Write Edit \
+            --ablation none --trust-plugin --no-publish --json evals-result.json \
+            --threshold 0.8 --model claude-sonnet-5-5 --judge-model claude-haiku-5-5 \
+            --max-cost-usd "$MAX_COST" "${extra[@]}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evals-result
+          path: |
+            evals-result.json
+            plugins/cds/evals/results/
