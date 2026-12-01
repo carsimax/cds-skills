@@ -12,7 +12,7 @@ fm_field() { awk -v k="$2" 'NR==1&&$0!="---"{exit} NR>1&&$0=="---"{exit} index($
 fm_block() { awk 'NR==1&&$0!="---"{exit} NR>1&&$0=="---"{exit} {print}' "$1"; }
 
 # ---------- expected sets ----------
-SKILLS="comments commits coordinator debugging docs doctor dual-review gate guide init issues pr pr-chain review review-feedback security spike tasks tui ui"
+SKILLS="comments commits debugging docs doctor dual-review gate guide init issues pr pr-chain review review-feedback security spike tasks tui ui"
 AGENTS="builder builder-isolated checker explorer orchestrator reviewer"
 assert_eq "$(find "$P/skills" -mindepth 1 -maxdepth 1 -type d -exec basename {} \; | sort | tr '\n' ' ')" "$(echo $SKILLS | tr ' ' '\n' | sort | tr '\n' ' ')" "skill dirs"
 assert_eq "$(find "$P/agents" -maxdepth 1 -name '*.md' -exec basename {} .md \; | sort | tr '\n' ' ')" "$(echo $AGENTS | tr ' ' '\n' | sort | tr '\n' ' ')" "agent files"
@@ -53,18 +53,6 @@ assert_eq "$(fm_field "$P/agents/explorer.md" memory)" local "explorer memory"
 grep -qF 'merge-base --is-ancestor' "$P/agents/builder-isolated.md" || fail "builder-isolated lacks base-commit check"
 grep -qF '## Base commit' "$P/output-styles/cds.md" || fail "output style lacks ## Base commit launch guidance"
 [ -f "$ROOT/LICENSE" ] && grep -qF 'MIT License' "$ROOT/LICENSE" && grep -qF 'Copyright (c) 2026 carsimax' "$ROOT/LICENSE" || fail "LICENSE missing or not MIT/carsimax"
-assert_eq "$(fm_field "$P/skills/coordinator/SKILL.md" disable-model-invocation)" true "coordinator disable-model-invocation"
-fm_block "$P/skills/coordinator/SKILL.md" | grep -qE '^hooks:' || fail "coordinator lacks hooks block"
-fm_block "$P/skills/coordinator/SKILL.md" | python3 -c '
-import sys, re
-t = sys.stdin.read()
-ms = re.findall(r"matcher: *\"([^\"]*)\"", t)
-assert ms == ["Edit|Write|NotebookEdit", "Bash"], ms
-assert len(re.findall(r"type: *command", t)) == 2 and "type: prompt" not in t, "two command handlers"
-assert len(re.findall(r"continueOnBlock: *true", t)) == 2, "continueOnBlock true on both"
-cs = re.findall(r"command: *\"(.*)\"", t)
-assert cs == [r"\"${CLAUDE_PLUGIN_ROOT}/hooks/coordinator-guard.sh\" edit", r"\"${CLAUDE_PLUGIN_ROOT}/hooks/coordinator-guard.sh\" bash"], cs
-' || fail "coordinator hooks: two command handlers (Edit|Write|NotebookEdit, Bash) into coordinator-guard.sh edit|bash with continueOnBlock true"
 [ -x "$P/hooks/coordinator-guard.sh" ] || fail "hooks/coordinator-guard.sh missing or not executable"
 orch_tools=",$(fm_field "$P/agents/orchestrator.md" tools | tr -d ' '),"
 case "$orch_tools" in *,Edit,*|*,Write,*) fail "orchestrator tools include Edit or Write";; esac
@@ -103,7 +91,9 @@ need(all(x.get("type") == "command" and x.get("command") == '"${CLAUDE_PLUGIN_RO
 need(len(h.get("Stop", [])) == 1, "Stop entry")
 sg = [e for e in h.get("PreToolUse", []) if e.get("matcher") == "Read|Grep|Bash"]
 need(len(sg) == 1 and len(sg[0]["hooks"]) == 1 and sg[0]["hooks"][0].get("type") == "command" and "if" not in sg[0]["hooks"][0] and "${CLAUDE_PLUGIN_ROOT}/hooks/secret-guard.sh" in sg[0]["hooks"][0].get("command", ""), "secret-guard needs exactly one Read|Grep|Bash entry with one command handler and no if")
-gp = [e for e in h.get("PreToolUse", []) if e not in sg]
+co = [e for e in h.get("PreToolUse", []) if e.get("matcher") in ("Edit|Write|NotebookEdit",) or any("coordinator-guard.sh" in x.get("command", "") for x in e["hooks"])]
+need([(e["matcher"], [(x.get("type"), x.get("continueOnBlock"), x.get("command")) for x in e["hooks"]]) for e in co] == [("Edit|Write|NotebookEdit", [("command", True, '"${CLAUDE_PLUGIN_ROOT}/hooks/coordinator-guard.sh" edit')]), ("Bash", [("command", True, '"${CLAUDE_PLUGIN_ROOT}/hooks/coordinator-guard.sh" bash')])], "coordinator-guard needs exactly the always-on edit and bash command entries with continueOnBlock true")
+gp = [e for e in h.get("PreToolUse", []) if e not in sg and e not in co]
 ifs = sorted({x.get("if") for e in gp for x in e["hooks"]})
 need(ifs == ["Bash(gh pr create *)", "Bash(git push *)"], "PreToolUse if rules: %s" % ifs)
 need(all(e.get("matcher") == "Bash" for e in gp), "PreToolUse matcher Bash")

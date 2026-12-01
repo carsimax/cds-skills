@@ -15,7 +15,7 @@ A fix applied without a proven cause often hides the symptom and leaves the defe
 3. Compare with what changed: recent commits, dependency versions, config, environment.
 4. Localize with the methods in `references/techniques.md`: trace the bad value back to where it is first wrong, instrument the boundaries between components, bisect a regression.
 5. Write one hypothesis in a sentence, test it with the smallest experiment that changes one variable, and record the result. A refuted hypothesis leads to a new hypothesis, not a second fix on top of the first.
-6. When the cause is named with observed evidence (output, value, trace), write a regression test that fails for that cause, apply one fix at its origin, and run the tests the task authorizes. Run the test before and after the fix so you have seen it fail and then pass.
+6. When the cause is named with observed evidence (output, value, trace), have `cds:builder` write a regression test that fails for that cause and apply one fix at its origin, then run the tests the task authorizes. Run the test before and after the fix so you have seen it fail and then pass.
 </steps>
 
 <limits>

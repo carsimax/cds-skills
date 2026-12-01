@@ -15,7 +15,7 @@ Agents that guess test commands report results nobody can trust. Commands observ
 2. Propose a test, lint and build command from what you read. Skip a category the project does not have.
 3. Run each proposed command once and record the observed result (exit code, and the failure or pass summary). Read-only inspection is the default: run only commands that do not change data or install dependencies, and ask before any that would.
 4. Show the user the commands with their observed results and ask with AskUserQuestion which to save, wording the question so the user can accept, edit or skip.
-5. After confirmation, write the section described below into `./CLAUDE.md`, creating the file if it is absent.
+5. After confirmation, delegate the write to `cds:builder` (the main thread cannot edit files), with `./CLAUDE.md` as its only allowed edit surface and the section described below as the content, creating the file if it is absent.
 </steps>
 
 <claude_md_section>

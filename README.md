@@ -42,11 +42,13 @@ Todos los agentes usan Sonnet o Haiku, así que el plugin encaja en el plan Pro;
 
 Se pide a los agentes nativos (Explore, Plan, general-purpose) que se ejecuten con `model: sonnet`.
 
-## Skills (20)
+## Skills (19)
 
-`cds:gate` (verificación antes de dar algo por terminado), `cds:tasks` (archivo de tareas), `cds:review`, `cds:debugging`, `cds:review-feedback`, `cds:pr`, `cds:pr-chain`, `cds:commits`, `cds:comments`, `cds:issues`, `cds:docs`, `cds:ui`, `cds:tui`, `cds:init`, `cds:doctor`, `cds:dual-review` (dos revisores a ciegas sobre el mismo diff, con una ronda de correcciones), `cds:guide` (recorrido paso a paso de CDS), `cds:coordinator`, `cds:security` (revisión de seguridad de un cambio o una zona, solo lectura, con tabla de severidades) y `cds:spike` (responde una pregunta de viabilidad con un experimento desechable fuera del repo).
+`cds:gate` (verificación antes de dar algo por terminado), `cds:tasks` (archivo de tareas), `cds:review`, `cds:debugging`, `cds:review-feedback`, `cds:pr`, `cds:pr-chain`, `cds:commits`, `cds:comments`, `cds:issues`, `cds:docs`, `cds:ui`, `cds:tui`, `cds:init`, `cds:doctor`, `cds:dual-review` (dos revisores a ciegas sobre el mismo diff, con una ronda de correcciones), `cds:guide` (recorrido paso a paso de CDS), `cds:security` (revisión de seguridad de un cambio o una zona, solo lectura, con tabla de severidades) y `cds:spike` (responde una pregunta de viabilidad con un experimento desechable fuera del repo).
 
-`/cds:dual-review`, `/cds:guide`, `/cds:coordinator` y `/cds:spike` solo se ejecutan cuando los invocas tú. `/cds:coordinator` activa el modo coordinador durante la sesión: dos hooks `command` (`coordinator-guard.sh`, sin llamada a ningún modelo) deciden por el campo `agent_id` de la entrada: sin `agent_id` es el hilo principal (también una sesión con `--agent cds:orchestrator`) y se bloquean Edit, Write, NotebookEdit y los comandos Bash que escriben o borran archivos; con `agent_id` es un subagente y puede editar, así que los cambios van a `cds:builder`. Bloquear Edit, Write y NotebookEdit es una garantía determinista; la detección de Bash es una heurística probada sobre el texto del comando: cubre los casos listados, no toda forma posible de escribir un archivo. El modo dura solo la sesión actual: al reanudar una sesión (`--continue`, `--resume`) se pierde, así que vuelve a invocar `/cds:coordinator`; puedes pasar la tarea en la misma línea: `/cds:coordinator <tarea>`. Para salir, inicia una sesión nueva. Debes invocarlo directamente como `/cds:coordinator`; solo así se registra el hook.
+`/cds:dual-review`, `/cds:guide` y `/cds:spike` solo se ejecutan cuando los invocas tú.
+
+El modo coordinador está siempre activo y es la única forma de llevar el flujo: dos hooks `command` (`coordinator-guard.sh`, sin llamada a ningún modelo) deciden por el campo `agent_id` de la entrada: sin `agent_id` es el hilo principal (también una sesión con `--agent cds:orchestrator`) y se bloquean Edit, Write, NotebookEdit y los comandos Bash que escriben o borran archivos; con `agent_id` es un subagente y puede editar, así que todos los cambios, también los pequeños, van a `cds:builder`. La única excepción es el archivo de tareas: el hilo principal puede editar `.cds/tasks/*.md` (directamente en ese directorio, sin `..`). Bloquear Edit, Write y NotebookEdit es una garantía determinista; la detección de Bash es una heurística probada sobre el texto del comando: cubre los casos listados, no toda forma posible de escribir un archivo.
 
 ## Primer uso
 
@@ -62,15 +64,15 @@ Se pide a los agentes nativos (Explore, Plan, general-purpose) que se ejecuten c
 
 ## Hooks
 
-El plugin trae 12 hooks: 10 de tipo `command` (scripts de bash en `plugins/cds/hooks/` y `plugins/cds/bin/`, sin coste de modelo; 2 de ellos solo existen con `/cds:coordinator` activo) y 2 de tipo `prompt` (Haiku, cada llamada suma coste).
+El plugin trae 12 hooks: 10 de tipo `command` (scripts de bash en `plugins/cds/hooks/` y `plugins/cds/bin/`, sin coste de modelo) y 2 de tipo `prompt` (Haiku, cada llamada suma coste).
 
 | Hook | Evento | Tipo | Qué bloquea |
 |------|--------|------|-------------|
 | `secret-guard.sh` | `PreToolUse` `Read`/`Grep`/`Bash` | script | leer `.env`, claves, `.netrc`, etc. |
 | `guard.sh push` | `PreToolUse` `git push` | script | force push, push a main/master, `--no-verify` |
 | `guard.sh pr` | `PreToolUse` `gh pr create` | script | `--fill`/`--fill-first` sin `--draft` |
-| `coordinator-guard.sh edit` | `PreToolUse` `Edit`/`Write`/`NotebookEdit` (con `/cds:coordinator`) | script | cualquier edición del hilo principal |
-| `coordinator-guard.sh bash` | `PreToolUse` `Bash` (con `/cds:coordinator`) | script | Bash del hilo principal que escribe o borra archivos |
+| `coordinator-guard.sh edit` | `PreToolUse` `Edit`/`Write`/`NotebookEdit` | script | cualquier edición del hilo principal salvo `.cds/tasks/*.md` |
+| `coordinator-guard.sh bash` | `PreToolUse` `Bash` | script | Bash del hilo principal que escribe o borra archivos |
 | `cds-tasks-lint --hook` | `PostToolUse` `Edit`/`Write` sobre `.cds/tasks/*.md` | script | archivo de tareas con formato roto |
 | `report-check.sh builder` | `SubagentStop` de `cds:builder` | script | informe sin `status:` válido o sin `<comando>: <resultado>` observado |
 | `report-check.sh checker` | `SubagentStop` de `cds:checker` | script | veredictos `met`/`unmet`/`unverified` sin evidencia |
@@ -107,9 +109,9 @@ flowchart TD
     A["Llamada a herramienta"] --> B{"PreToolUse"}
     B -->|"git push / gh pr create"| G["guard.sh"]
     B -->|"Read, Grep, Bash"| S["secret-guard.sh"]
-    B -->|"modo coordinador activo"| C{"coordinator-guard.sh: hay agent_id?"}
+    B -->|"Edit, Write, NotebookEdit, Bash"| C{"coordinator-guard.sh: hay agent_id?"}
     C -->|"si: subagente"| OK["permitir"]
-    C -->|"no: hilo principal"| D["denegar Edit, Write, NotebookEdit y Bash que escribe"]
+    C -->|"no: hilo principal"| D["denegar Edit, Write, NotebookEdit (salvo .cds/tasks/*.md) y Bash que escribe"]
     G -->|"comando seguro"| OK
     S -->|"archivo no secreto"| OK
     G -->|"force push, main, --no-verify"| X["bloqueo: exit 2"]
