@@ -103,6 +103,10 @@ claude plugin eval plugins/cds --scaffold --allow-tools Write Edit --runs 1 --ab
 
 Cada ejecución llama a Claude y tiene coste: empieza con `--runs 1`. También hay una GitHub Action manual (`.github/workflows/evals.yml`, solo `workflow_dispatch`): necesita el secret `ANTHROPIC_API_KEY` y cada ejecución tiene coste real, con un tope `max_cost_usd` (5 USD por defecto). Detalles en `plugins/cds/evals/README.md`.
 
+## Contribuir
+
+Las contribuciones son bienvenidas. Lee [CONTRIBUTING.md](CONTRIBUTING.md) para el flujo y las convenciones, [CHANGELOG.md](CHANGELOG.md) para el historial de versiones y [SECURITY.md](SECURITY.md) para reportar una vulnerabilidad.
+
 ## Qué no incluye
 
 - Dependencias de runtime: los hooks `command` son scripts de bash con herramientas POSIX (`jq` es opcional).

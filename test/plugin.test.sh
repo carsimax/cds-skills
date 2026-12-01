@@ -149,6 +149,23 @@ W="$ROOT/.github/workflows/evals.yml"
 grep -q 'workflow_dispatch' "$W" || fail "evals workflow lacks workflow_dispatch"
 ! grep -qE 'pull_request|push:' "$W" || fail "evals workflow has a non-manual trigger"
 
+# ---------- contributor files and CI ----------
+for f in CONTRIBUTING.md CHANGELOG.md SECURITY.md .github/pull_request_template.md \
+  .github/ISSUE_TEMPLATE/bug.yml .github/ISSUE_TEMPLATE/propuesta.yml .github/ISSUE_TEMPLATE/config.yml \
+  .github/workflows/tests.yml; do
+  [ -f "$ROOT/$f" ] || fail "missing $f"
+done
+T="$ROOT/.github/workflows/tests.yml"
+grep -q 'pull_request' "$T" || fail "tests workflow lacks pull_request trigger"
+grep -qF 'test/plugin.test.sh' "$T" || fail "tests workflow does not run test/plugin.test.sh"
+if python3 -c 'import yaml' 2>/dev/null; then
+  for f in "$ROOT"/.github/ISSUE_TEMPLATE/*.yml "$T"; do
+    python3 -c 'import sys, yaml; yaml.safe_load(open(sys.argv[1]))' "$f" || fail "invalid YAML: $f"
+  done
+else
+  echo "SKIP: python3 yaml absent, issue form YAML parse"
+fi
+
 # ---------- README and doctor ----------
 grep -qF '/plugin install cds@cds-skills' "$ROOT/README.md" || fail "README lacks plugin install command"
 ! grep -qE 'install\.sh|curl -fsSL' "$ROOT/README.md" || fail "README still mentions the old installer"

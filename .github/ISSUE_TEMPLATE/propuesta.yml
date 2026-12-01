@@ -1,0 +1,25 @@
+name: Proponer una mejora
+description: Una idea para una skill, un agente, un hook o el flujo CDS.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problema
+      description: ¿Qué te cuesta hoy o qué falta? Cuéntalo desde el uso, no desde la solución.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Propuesta
+      description: Qué cambiarías y cómo lo usaría quien instala el plugin.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternativas consideradas
+      description: Otras formas de resolverlo y por qué las descartas.
+    validations:
+      required: false
