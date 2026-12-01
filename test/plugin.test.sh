@@ -97,23 +97,21 @@ need(len(h.get("TaskCompleted", [])) >= 1, "TaskCompleted entry")
 pts = [x for e in h["PreToolUse"] for x in e["hooks"]]
 for rule in ifs:
     hs_ = [x for x in pts if x.get("if") == rule]
-    need(len(hs_) == 1 and hs_[0].get("type") == "prompt" and hs_[0].get("model") == "haiku" and hs_[0].get("prompt"), "%s needs exactly one prompt/haiku handler" % rule)
+    need(len(hs_) == 1 and hs_[0].get("type") == "command" and "${CLAUDE_PLUGIN_ROOT}/hooks/" in hs_[0].get("command", ""), "%s needs exactly one command handler into ${CLAUDE_PLUGIN_ROOT}/hooks/" % rule)
+ss = h.get("SessionStart", [])
+need(len(ss) == 1 and ss[0].get("matcher") == "compact" and all(x.get("type") == "command" and "${CLAUDE_PLUGIN_ROOT}/hooks/" in x.get("command", "") for x in ss[0]["hooks"]), "SessionStart compact command handler")
 need(not any(x.get("type") == "agent" for evs in h.values() for e in evs for x in e["hooks"]), "no handler may be type agent")
-hs = [x for k, evs in h.items() if k != "PreToolUse" for e in evs for x in e["hooks"]]
+hs = [x for k, evs in h.items() if k not in ("PreToolUse", "SessionStart") for e in evs for x in e["hooks"]]
 need(hs and all(x.get("type") == "prompt" and x.get("model") == "haiku" and x.get("prompt") for x in hs), "other handlers must be prompt/haiku")
 PY
 
-# Key prompt clauses: a weakened edit must fail here.
+# Key prompt clauses (coordinator hooks): a weakened edit must fail here.
 python3 - "$H" "$P/skills/coordinator/SKILL.md" <<'PY' || fail "key prompt clauses"
 import json, re, sys
 h = json.load(open(sys.argv[1]))["hooks"]["PreToolUse"]
-def pr(rule):
-    return [x for e in h for x in e["hooks"] if x.get("if") == rule][0]["prompt"]
 def has(p, ks, what):
     miss = [k for k in ks if k not in p]
     if miss: sys.exit("%s prompt lacks %s" % (what, miss))
-has(pr("Bash(git push *)"), ["--force", "main", "--no-verify"], "git push")
-has(pr("Bash(gh pr create *)"), ["--fill", "--draft"], "gh pr create")
 t = open(sys.argv[2]).read().split("\n---\n")[0]
 ps = re.findall(r'^\s+prompt: "(.*)"$', t, re.M)
 if len(ps) != 2: sys.exit("coordinator prompts: %d" % len(ps))
@@ -132,6 +130,10 @@ for k in ("cds:checker", "mandatory", "forward migration", "unverified"):
 i = st.index("mandatory")
 if "cds:checker" not in st[max(0, i-200):i+200]: sys.exit("mandatory is not near cds:checker")
 PY2
+
+# ---------- command hooks (own test) ----------
+for s in guard session-start; do [ -x "$P/hooks/$s.sh" ] || fail "hooks/$s.sh missing or not executable"; done
+bash "$ROOT/test/hooks.test.sh" || fail "test/hooks.test.sh"
 
 # ---------- README and doctor ----------
 grep -qF '/plugin install cds@cds-skills' "$ROOT/README.md" || fail "README lacks plugin install command"

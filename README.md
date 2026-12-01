@@ -62,7 +62,7 @@ Se pide a los agentes nativos (Explore, Plan, general-purpose) que se ejecuten c
 
 ## Hooks
 
-El plugin trae 7 hooks, todos de tipo `prompt` (Haiku). Cada llamada suma coste.
+El plugin trae 8 hooks: 5 de tipo `prompt` (Haiku, cada llamada suma coste) y 3 de tipo `command` (scripts de bash en `plugins/cds/hooks/`, sin coste de modelo).
 
 | Hook | Cuándo | Qué hace |
 |------|--------|----------|
@@ -71,8 +71,9 @@ El plugin trae 7 hooks, todos de tipo `prompt` (Haiku). Cada llamada suma coste.
 | `SubagentStop` de `cds:reviewer` | al terminar | exige el JSON con `lens`, `rows` y `summary` |
 | `Stop` (sesión principal) | en cada turno principal | si el mensaje da el trabajo por hecho sin evidencia observada o sin línea `Risk:`, lo devuelve |
 | `TaskCompleted` | al marcar una tarea como completada | la rechaza si la entrada no menciona evidencia observada (salida de comandos, resultado de tests, relectura) |
-| `PreToolUse` `git push` | antes de cada push | juzga solo el comando; bloquea force push (`--force`, `-f`, `+refspec`), `--force-with-lease` a main/master, push directo a main/master y `--no-verify` |
-| `PreToolUse` `gh pr create` | antes de crear un PR | juzga solo el comando; bloquea `--fill`/`--fill-first` sin `--draft` |
+| `PreToolUse` `git push` (`command`) | antes de cada push | script determinista que revisa solo el comando; bloquea force push (`--force`, `-f`, `+refspec`), `--force-with-lease` a main/master, push directo a main/master (también un `git push` sin refspec estando en main/master) y `--no-verify`. Usa `jq` si existe; si no, un respaldo con `sed` |
+| `PreToolUse` `gh pr create` (`command`) | antes de crear un PR | script determinista que revisa solo el comando; bloquea `--fill`/`--fill-first` sin `--draft` |
+| `SessionStart` `compact` (`command`) | al reanudar tras compactar | si hay archivos en `.cds/tasks/`, los nombra y recuerda releer la tarea activa hasta `## Log` y mantener el flujo CDS; sin archivos no imprime nada |
 
 La compuerta de publicación juzga solo el comando. La evidencia de checks la exige la compuerta de finalización (`Stop`). Se probó una variante que leía el transcript con un hook de agente y se quitó: dejaba pasar pushes sin checks (el transcript llega con retraso y las ediciones delegadas no aparecen en el del hilo principal) y añadía 13-16 s por push.
 
@@ -102,7 +103,7 @@ Cada ejecución llama a Claude y tiene coste: empieza con `--runs 1`. Detalles e
 
 ## Qué no incluye
 
-- Scripts: los hooks son de tipo `prompt`.
+- Dependencias de runtime: los hooks `command` son scripts de bash con herramientas POSIX (`jq` es opcional).
 - Servidores MCP.
 - Ediciones a tu `CLAUDE.md` global o de proyecto (solo `/cds:init` escribe en el del proyecto, con tu confirmación).
 - Delegación configurable: es fija.
