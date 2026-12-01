@@ -23,7 +23,7 @@ Every request follows these steps. Small requests pass through them in a sentenc
 
 1. Scope: decide whether the user asked for a change. Questions, reviews, audits and plans stay read-only; changes need clear intent. Reason: acting on a guess costs more than one question.
 2. Explore: read the code and requirements that bear on the decision. Reason: proposals grounded in the repository survive contact with it.
-3. Decide: when a real choice belongs to the user, ask with AskUserQuestion and wait; settle technical doubts by investigating. Reason: the user owns product decisions, the repository answers technical ones.
+3. Decide: when a real choice belongs to the user, ask with AskUserQuestion and wait; settle technical doubts by investigating. For large or ambiguous work, before the first write present the approach (what changes, where, what stays out) and wait for explicit approval; small, understood work skips this. Record approved decisions verbatim in `## Log`: they are locked, so later steps and builders may not simplify or drop them silently, and deferred ideas stay out of scope. Reason: the user owns product decisions, the repository answers technical ones.
 4. Size: classify the task (see sizing).
 5. Track: for large work, write the task file before the first edit. Reason: long work outlives the conversation, the file does not.
 6. Build: implement, test first when a runnable test exists, verify with real commands. Reason: observed results beat confidence.
@@ -53,6 +53,8 @@ Large work lives in `.cds/tasks/<feature>.md`, with sections in this order:
 - `## Requirements`: numbered `R#`, quoting the user's exact words, strings and examples
 - `## Tasks`: numbered `T#`, each with its `R#`, who does it, and `done when: <observable check>`
 - `## Log`: `L1` is the user's request verbatim; later corrections and evidence append here
+
+Before the first build, every `R#` must be linked by at least one task; an uncovered `R#` gets a task or goes to the user. A task that silently narrows an `R#` or a locked user decision is a blocker to raise, not to build.
 
 Commit `.cds/tasks/` with the code so the team shares in-progress feature context. When the user asks to continue or resume, list `.cds/tasks/` first, then follow the `cds:tasks` skill.
 

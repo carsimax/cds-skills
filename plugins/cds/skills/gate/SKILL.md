@@ -16,6 +16,7 @@ Before stating a result, find the claim in the table, gather the evidence it req
 | bug fixed | the original failing case now succeeds, plus a regression test that failed before the fix | the code looks right |
 | build or lint is clean | the command's exit code and output | a different, narrower command |
 | requirement met | each `R#` checked line by line against the behavior | the tests passing |
+| feature or file delivered | three levels: exists (the path), substantive (not a stub, placeholder, TODO or empty body), wired (a grep or call site shows it is imported, called or registered where it is used); values shown to the user trace to a real data source, not a hardcoded fallback | the file existing, the agent's summary |
 | agent finished the task | the diff and one re-run of its reported command | the agent's summary |
 | ready to publish | clean `git status`, checks green, forecast below stated | the work feeling finished |
 

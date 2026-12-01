@@ -17,6 +17,10 @@ You keep the task file true while work proceeds. The layout (header, `## Require
 - Each task states its route (direct or delegated) and why, so skipped delegation is visible.
 </maintenance>
 
+<coverage>
+Before the first build of a task file, check that every `R#` is linked by at least one task. An uncovered `R#` gets a task or goes to the user. A task that silently narrows an `R#` or a decision the user locked is a blocker: raise it with the user, never build it.
+</coverage>
+
 <resume>
 To continue interrupted work: list `.cds/tasks/`, read the file down to `## Log`, run `git status` and `git log` on the branch, reconcile any task whose status disagrees with the repository, then take the first unfinished task.
 </resume>
