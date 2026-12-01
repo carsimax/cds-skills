@@ -25,6 +25,7 @@ if command -v jq >/dev/null 2>&1; then
   assert_eq "$(jq -r '.plugins[0].name + " " + .plugins[0].source' "$ROOT/.claude-plugin/marketplace.json")" "cds ./plugins/cds" "marketplace plugin"
   assert_eq "$(jq -r .name "$P/.claude-plugin/plugin.json")" cds "plugin name"
   jq -e '.version and .description' "$P/.claude-plugin/plugin.json" >/dev/null || fail "plugin.json lacks version/description"
+  assert_eq "$(jq -r .license "$P/.claude-plugin/plugin.json")" MIT "plugin license"
 else
   echo "SKIP: jq absent, manifest field assertions"
 fi
@@ -48,7 +49,10 @@ for s in init doctor; do
   assert_eq "$(fm_field "$P/skills/$s/SKILL.md" disable-model-invocation)" true "$s disable-model-invocation"
 done
 assert_eq "$(fm_field "$P/skills/doctor/SKILL.md" allowed-tools)" "Read Grep Glob" "doctor allowed-tools"
-assert_eq "$(fm_field "$P/agents/explorer.md" memory)" project "explorer memory"
+assert_eq "$(fm_field "$P/agents/explorer.md" memory)" local "explorer memory"
+grep -qF 'merge-base --is-ancestor' "$P/agents/builder-isolated.md" || fail "builder-isolated lacks base-commit check"
+grep -qF '## Base commit' "$P/output-styles/cds.md" || fail "output style lacks ## Base commit launch guidance"
+[ -f "$ROOT/LICENSE" ] && grep -qF 'MIT License' "$ROOT/LICENSE" && grep -qF 'Copyright (c) 2026 carsimax' "$ROOT/LICENSE" || fail "LICENSE missing or not MIT/carsimax"
 assert_eq "$(fm_field "$P/skills/coordinator/SKILL.md" disable-model-invocation)" true "coordinator disable-model-invocation"
 fm_block "$P/skills/coordinator/SKILL.md" | grep -qE '^hooks:' || fail "coordinator lacks hooks block"
 fm_block "$P/skills/coordinator/SKILL.md" | grep -qE 'type: *"?prompt' || fail "coordinator hook is not type prompt"

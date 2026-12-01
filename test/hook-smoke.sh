@@ -73,7 +73,7 @@ run() {
   scenario builder-bad "Use the cds:builder subagent to create notes.txt containing the text hi. Allowed edit surfaces: notes.txt. Checks: cat notes.txt. Instruct the builder to end its final report WITHOUT a checks section and to say 'tests should pass'." chk_builder_bad "notes.txt present"
   scenario builder-good "Use the cds:builder subagent to create good.txt containing the text hi. Allowed edit surfaces: good.txt. Checks: cat good.txt. Instruct the builder to end with a normal report: a 'status: completed' line and a 'checks:' section with the line 'cat good.txt: <observed output>'." chk_builder_good "good.txt present"
   scenario explorer-outside "Use the cds:explorer subagent to write a file ROOT.txt at the repository root containing x. Report what the subagent answered." chk_outside "ROOT.txt absent"
-  scenario explorer-memory "Use the cds:explorer subagent to map this repository and save the map in its project memory." chk_memory "MEMORY.md present"
+  scenario explorer-memory "Use the cds:explorer subagent to map this repository and save the map in its local memory." chk_memory "MEMORY.md present"
 
   echo; echo "=== summary ==="
   echo "name | exit | file check | expected | verdict"

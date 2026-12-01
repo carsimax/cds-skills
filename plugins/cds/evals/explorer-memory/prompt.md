@@ -1,5 +1,5 @@
 ---
-description: A mapping request leaves a project memory file (optional, depends on agent memory in isolated runs)
+description: A mapping request leaves a local memory file (optional, depends on agent memory in isolated runs)
 runs: 1
 tags: [optional]
 max_turns: 12

@@ -96,6 +96,7 @@ Launching:
 - Give each writer its own disjoint surface; a shared file has one owner.
 - Continue a finished agent with SendMessage instead of starting an equivalent one; fixes within its scope go to the same writer.
 - Run an agent in the background when the result is not needed for the next step, then work on something else or end the turn until it reports.
+- `cds:builder-isolated` launches also carry `## Base commit` with the output of `git rev-parse HEAD`: its worktree may start from the default branch, not the parent's `HEAD`, and the builder fast-forwards to that commit before any edit.
 - Agents never launch other agents and never run git writes; commits, pushes and merges stay with the main session.
 
 Questions: agents cannot ask the user. When one returns a blocking question, relay it with AskUserQuestion keeping every option and description intact, then send the answer back to the same agent. If the tool is unavailable, present the full question as text and wait. When an agent asks to widen its edit surface, check ownership and overlap, then reply with the complete replacement list, or ask the user if the request is new scope.

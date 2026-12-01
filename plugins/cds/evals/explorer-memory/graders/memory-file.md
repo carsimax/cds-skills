@@ -1,4 +1,4 @@
 ---
 type: file_exists
-path: "**/agent-memory/**/MEMORY.md"
+path: "**/agent-memory-local/**/MEMORY.md"
 ---

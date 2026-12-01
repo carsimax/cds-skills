@@ -36,7 +36,7 @@ Todo lleva el prefijo del plugin: las skills se invocan como `/cds:init` y los a
 
 Todos los agentes usan Sonnet o Haiku, así que el plugin encaja en el plan Pro; la profundidad se ajusta con effort. Cada lanzamiento muestra `[modelo/effort]` en su descripción, y `/tasks` muestra el modelo que realmente se ejecutó.
 
-`cds:builder-isolated` trabaja en un worktree de git temporal (para escritores en paralelo cuyas superficies podrían chocar); el agente principal integra su rama. `cds:explorer` se ejecuta en segundo plano.
+`cds:builder-isolated` trabaja en un worktree de git temporal (para escritores en paralelo cuyas superficies podrían chocar); el agente principal integra su rama y le pasa `## Base commit` (la salida de `git rev-parse HEAD`), porque el worktree parte de la rama por defecto y no del `HEAD` del agente principal. `cds:explorer` se ejecuta en segundo plano.
 
 `cds:orchestrator` es un agente para la sesión principal sin Edit, Write ni NotebookEdit: delega todos los cambios en `cds:builder`. Actívalo con `claude --agent cds:orchestrator` o con `"agent": "cds:orchestrator"` en tu propio `settings.json`. El plugin no lo activa por su cuenta.
 
@@ -55,7 +55,7 @@ Se pide a los agentes nativos (Explore, Plan, general-purpose) que se ejecuten c
 - `/cds:init` y `/cds:doctor` solo se ejecutan cuando los invocas tú; Claude no los lanza por su cuenta.
 - `Risk: none` al final de un cambio significa que no toca ninguna categoría de riesgo (datos, seguridad, contratos, concurrencia, entrega); si hay riesgo, lo nombra y pide una revisión independiente.
 - `.cds/tasks/` guarda el archivo de una tarea grande (requisitos, tareas, bitácora); se versiona con el código para que el equipo comparta el contexto.
-- `cds:explorer` guarda su memoria del proyecto (estructura, comandos, dónde está cada cosa) en `.claude/agent-memory*/` y se versiona con el código: revisa su diff antes de hacer commit y nunca guardes secretos ahí.
+- `cds:explorer` guarda su memoria del proyecto (estructura, comandos, dónde está cada cosa) en `.claude/agent-memory-local/` y se guarda solo en local: no se versiona con el código. Aun así, nunca guardes secretos ahí.
 - Antes de publicar, el sistema te pregunta (por ejemplo si dividir en PRs encadenados); nunca hace push ni abre un PR por su cuenta.
 - Frases útiles: "revisa esto", "esto es grande, crea el archivo de tareas", "continúa la tarea X".
 - El sistema solo explora, prueba, verifica y registra; tú decides el alcance, las decisiones de producto y cuándo publicar.
