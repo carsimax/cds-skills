@@ -90,6 +90,65 @@ check pr "$F" deny  'gh pr create --fill' 'add --draft later'
 check pr "$F" allow 'gh pr create --fill --draft' 'x'
 check pr "$F" allow 'gh pr create --title x --body y' 'uses --fill words'
 
+# S4 secret-guard: tool_name picks the field (Read file_path, Grep path, Bash command).
+sgjson() { # tool value
+  local v; v="$(printf '%s' "$2" | sed 's/\\/\\\\/g; s/"/\\"/g')"
+  case "$1" in
+    Read) printf '{"session_id":"s","tool_name":"Read","tool_input":{"file_path":"%s","limit":5},"tool_use_id":"t"}' "$v";;
+    Grep) if [ -n "$2" ]; then printf '{"session_id":"s","tool_name":"Grep","tool_input":{"pattern":"x","path":"%s"},"tool_use_id":"t"}' "$v"
+          else printf '{"session_id":"s","tool_name":"Grep","tool_input":{"pattern":"x"},"tool_use_id":"t"}'; fi;;
+    Bash) printf '{"session_id":"s","tool_name":"Bash","tool_input":{"command":"%s","description":"d"},"tool_use_id":"t"}' "$v";;
+  esac
+}
+sg() { # tool expect value; runs with and without jq
+  local j rc p
+  for j in 1 0; do
+    [ "$j" = 1 ] && ! command -v jq >/dev/null 2>&1 && continue
+    p="$PATH"; [ "$j" = 0 ] && p="$NOJQ"
+    sgjson "$1" "$3" | PATH="$p" "$HK/secret-guard.sh" >"$S/out" 2>"$S/err"; rc=$?
+    if [ "$2" = deny ]; then
+      [ "$rc" = 2 ] || { fail "[jq=$j] secret-guard expected deny got $rc: $1 $3"; continue; }
+      [ "$(wc -l <"$S/err" | tr -d ' ')" = 1 ] && [ ! -s "$S/out" ] || fail "[jq=$j] secret-guard deny needs one-line stderr, no stdout: $1 $3"
+    else
+      [ "$rc" = 0 ] || fail "[jq=$j] secret-guard expected allow got $rc: $1 $3"
+    fi
+  done
+}
+for f in .env .env.local .env.production /a/b/.env credentials.json .netrc .npmrc .pypirc server.pem a/tls.key id_rsa id_rsa_work id_ed25519 id_ecdsa cert.p12 cert.pfx '/home/u/my dir/.env'; do
+  sg Read deny "$f"; sg Grep deny "$f"
+done
+for f in .env .env.local /a/b/.env credentials.json .netrc .npmrc .pypirc server.pem a/tls.key id_rsa id_rsa_work id_ed25519 id_ecdsa cert.p12 cert.pfx; do
+  sg Bash deny "cat $f"
+done
+for f in .env.example .env.sample .env.template id_rsa.pub id_ed25519.pub README.md src/env.ts package.json; do
+  sg Read allow "$f"; sg Grep allow "$f"; sg Bash allow "cat $f"
+done
+sg Grep allow ''
+sg Grep allow 'src'
+sg Bash allow 'ls -la'
+sg Bash allow 'git status'
+sg Bash allow 'echo .env'
+sg Bash allow 'cp .env.example .env'
+sg Bash allow 'cat ~/.ssh/id_rsa.pub'
+for c in 'less .env' 'more .env' 'head -n1 .env' 'tail .env' 'grep KEY .env' 'sed -n 1p .env' 'awk 1 .env' 'source .env' '. .env' 'cat < .env' 'cat <.env' 'x=$(cat .env)' 'ls && cat ./.env' 'cat "id_rsa"' 'cat ~/.ssh/id_ed25519' '< .env'; do
+  sg Bash deny "$c"
+done
+for c in 'cat .ENV' 'cat "$HOME/.netrc"' "bash -c 'cat .env'" 'cat .en""v' 'cat $(echo .env)' 'exec 3< .env'; do sg Bash deny "$c"; done
+sg Read deny 'A/.ENV.Local'; sg Read allow 'x/.env.EXAMPLE'
+sgraw() { local j rc p; for j in 1 0; do p="$PATH"; [ "$j" = 0 ] && p="$NOJQ"
+    printf '%s' "$2" | PATH="$p" "$HK/secret-guard.sh" >"$S/out" 2>"$S/err"; rc=$?
+    if [ "$1" = deny ]; then [ "$rc" = 2 ] || fail "[jq=$j] raw expected deny: $2"
+    else [ "$rc" = 0 ] && [ ! -s "$S/out" ] && [ ! -s "$S/err" ] || fail "[jq=$j] raw expected silent allow: $2"; fi; done; }
+sgraw deny '{"tool_name":"Read","tool_input":{"file_path":"\/a\/.env"}}'
+sgraw deny '{"tool_name":"Read","tool_input":{"file_path":".env"}}'
+sgraw deny '{"tool_name":"Read","tool_input":{"note":"\"file_path\":\"a.txt\"","file_path":".env"}}'
+sgraw deny '{ "tool_input" : { "file_path" : "x/.env" } , "tool_name" : "Read" }'
+sgraw deny '{"tool_name":"Bash","tool_input":{"command":"ls\ncat .env"}}'
+sgraw deny '{"tool_name":"Bash","tool_input":{"command":"cat\t\".env\""}}'
+sgraw allow '{"tool_name":"Edit","tool_input":{"file_path":".env"}}'
+sgraw allow '{"tool_name":"Grep","tool_input":{"pattern":".env"}}'
+sgraw allow 'not json'
+
 # S2 SessionStart
 ss() { # project dir -> stdout plus exit code
   (cd "$S" && CLAUDE_PROJECT_DIR="$1" "$HK/session-start.sh" </dev/null 2>"$S/err"); echo "rc=$?"
